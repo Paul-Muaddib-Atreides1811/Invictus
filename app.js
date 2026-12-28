@@ -9,7 +9,7 @@ const rich = s => esc(s)
 const clone = x => JSON.parse(JSON.stringify(x));
 const HURUF = 'ABCDE', TOPS = Object.keys(TOPIK);
 const mmss = s => `${Math.floor(s / 60)}.${String(s % 60).padStart(2, '0')}`;
-const tgl = t => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const tgl = (t, l = 'id-ID') => new Date(t).toLocaleString(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /* ---------- Data. Satu dokumen per sesi latihan; semua statistik dihitung dari situ. ---------- */
 let BANK = [], byId = {}, sess = new Map(), dirty = new Set(), gone = new Set(), tomb = {}, sha = '', bankSha = '';
@@ -40,17 +40,17 @@ async function flush() { // satu penulisan pada satu waktu
   }
   busy = false; showSync();
 }
-const lalu = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? `${m} menit lalu` : tgl(t); };
+const lalu = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : tgl(t, 'en-GB'); };
 function syncText() {
-  if (full) return 'Penyimpanan perangkat ini penuh. Hapus sesi lama';
-  if (web && !cfg.token) return 'Hanya tersimpan di perangkat ini. Atur sinkronisasi';
+  if (full) return 'Storage on this device is full. Delete old sessions';
+  if (web && !cfg.token) return 'Saved on this device only. Set up sync';
   if (syncErr) return syncErr;
-  return syncState === 'ok' ? (busy ? 'Menyimpan…' : web ? `Tersinkron ${lalu(cfg.last)}` : 'Tersinkron di semua perangkat') : syncState === 'wait' ? 'Menghubungkan…' : 'Tersimpan di perangkat ini, belum tersinkron';
+  return syncState === 'ok' ? (busy ? 'Saving…' : web ? `Synced ${lalu(cfg.last)}` : 'Synced on all your devices') : syncState === 'wait' ? 'Connecting…' : 'Saved on this device, not synced yet';
 }
 let siap = false, sw = null; // siap: a newer version is downloaded and waits for a reload
 function showSync() {
   for (const e of document.querySelectorAll('.sync')) e.textContent = syncText();
-  for (const e of document.querySelectorAll('.ver')) e.textContent = siap ? 'Versi baru siap' : `Versi ${RILIS[0][0]}`;
+  for (const e of document.querySelectorAll('.ver')) e.textContent = siap ? 'New version ready' : `Version ${RILIS[0][0]}`;
   for (const e of document.querySelectorAll('.baru')) e.hidden = !siap;
   document.body.classList.toggle('busy', busy);
 }
@@ -69,7 +69,7 @@ async function cloud() {
     keep(); cfg.last = Date.now(); write('invictus-cloud', cfg); syncState = 'ok'; syncErr = '';
     if (out.soal) { bankSha = out.bank; write('invictus-bank', { sha: bankSha, q: out.soal }); pakaiBank(out.soal); }
     if (ch || out.soal) segar();
-  } catch (e) { syncState = 'err'; syncErr = e.message || 'Sinkronisasi gagal'; }
+  } catch (e) { syncState = 'err'; syncErr = e.message || 'Sync did not work'; }
   finally { busy = false; showSync(); }
   if (syncState === 'ok' && (dirty.size || gone.size)) nanti(20000);
 }
@@ -251,17 +251,17 @@ const V = {
     return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk membaca pembahasannya' : 'Belum ada sesi yang selesai'}</p></header>${l.length ? `<div class="list">${l.slice(0, 200).map(s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${tgl(s.t)}</span></span><span class="score">${r.b}/${r.n}</span>${ic('right')}</a>`; }).join('')}</div>` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
   },
   settings() {
-    const head = '<h2>Sinkronisasi</h2><p class="muted sync" role="status"></p>', page = isi => `<div class="page narrow"><header><h1>Settings</h1></header>
-<fieldset><legend>Tampilan</legend>${radio('theme', [['auto', 'Ikuti perangkat'], ['light', 'Terang'], ['dark', 'Gelap']], F.theme)}</fieldset>
-<label class="check"><input type="checkbox" name="intro" id="introon"${F.intro ? ' checked' : ''}><span><b>Putar intro</b><small class="muted">Setiap kali aplikasi dibuka. Ketuk layar untuk melewati</small></span></label>
+    const head = '<h2>Sync</h2><p class="muted sync" role="status"></p>', page = isi => `<div class="page narrow" lang="en"><header><h1>Settings</h1></header>
+<fieldset><legend>Appearance</legend>${radio('theme', [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']], F.theme)}</fieldset>
+<label class="check"><input type="checkbox" name="intro" id="introon"${F.intro ? ' checked' : ''}><span><b>Play the intro</b><small class="muted">Every time the app opens. Tap the screen to skip it</small></span></label>
 <section class="form setsec">${head}${isi}</section>
-<section class="stack"><h2 lang="en">Update log</h2><p class="muted ver"></p><div class="row"><button class="ghost" data-act="log">Lihat update log</button><button class="btn baru" data-act="muat" hidden>Perbarui</button></div></section></div>`;
-    if (!web) return page(`<p>Jawaban Anda tersimpan di akun Claude. Buka aplikasi dengan akun yang sama di setiap perangkat.</p><div class="row"><button class="btn" data-act="sync">Sinkronkan sekarang</button></div>`);
-    const form = `<form id="c" class="form"><div><label class="lab" for="repo">Repositori privat</label><input id="repo" value="${esc(cfg.repo || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/Invictus-data' : ''))}" placeholder="nama/Invictus-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
-<div><label class="lab" for="token">Token akses</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></div><div class="row"><button class="btn">Hubungkan</button><p class="small bad" id="cerr" role="alert"></p></div></form>`;
-    return page(`${cfg.token ? `<div class="row"><button class="btn" data-act="sync">Sinkronkan sekarang</button><button class="ghost" data-act="putus">Putuskan</button></div><p class="muted">Terhubung ke ${esc(cfg.repo)}. ${BANK.length ? `${BANK.length} soal di bank` : `${BANK_FILE} belum ada di dalamnya`}</p>`
-      : `<p>Jawaban dan bank soal disimpan di repositori GitHub privat milik Anda, seperti di Osteon dan OrthoLens. Lakukan ini sekali di tiap perangkat.</p>${form}
-<section class="lesson"><section><h2>Cara membuat token</h2><ul><li>Di GitHub, buka <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">token fine-grained baru</a> dan pilih tanggal berakhirnya.</li><li>Repository access: Only select repositories, lalu repositori data Invictus.</li><li>Permissions: Contents, Read and write.</li><li>Salin token dan tempel di sini pada tiap perangkat.</li></ul><p class="muted small">Token disimpan di browser ini tanpa perlindungan. Aplikasi lain di alamat web yang sama, atau orang yang memakai perangkat ini saat terbuka, bisa membacanya. Karena itu, batasi token ke satu repositori ini saja.</p></section></section>`}`);
+<section class="stack"><h2>Update log</h2><p class="muted ver"></p><div class="row"><button class="ghost" data-act="log">View update log</button><button class="btn baru" data-act="muat" hidden>Update</button></div></section></div>`;
+    if (!web) return page(`<p>Your answers are stored with your Claude account. Open the app with the same account on every device.</p><div class="row"><button class="btn" data-act="sync">Sync now</button></div>`);
+    const form = `<form id="c" class="form"><div><label class="lab" for="repo">Private repository</label><input id="repo" value="${esc(cfg.repo || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/Invictus-data' : ''))}" placeholder="name/Invictus-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
+<div><label class="lab" for="token">Access token</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></div><div class="row"><button class="btn">Connect</button><p class="small bad" id="cerr" role="alert"></p></div></form>`;
+    return page(`${cfg.token ? `<div class="row"><button class="btn" data-act="sync">Sync now</button><button class="ghost" data-act="putus">Disconnect</button></div><p class="muted">Connected to ${esc(cfg.repo)}. ${BANK.length ? `${BANK.length} questions in the bank` : `No ${BANK_FILE} found in it yet`}</p>`
+      : `<p>Your answers and the question bank live in your private GitHub repository, as in Osteon and OrthoLens. Do this once on each device.</p>${form}
+<section class="lesson"><section><h2>How to get the token</h2><ul><li>On GitHub, open a <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">new fine-grained token</a> and choose when it expires.</li><li>Repository access: Only select repositories, then your Invictus data repository.</li><li>Permissions: Contents, Read and write.</li><li>Copy the token and paste it here on each device.</li></ul><p class="muted small">The token is stored in this browser without protection. Another app on the same web address, or someone using this device unlocked, could read it, so let it open only this one repository.</p></section></section>`}`);
   },
   session() { const s = cur(); return !s ? '<div class="page narrow"><header><h1>Sesi tidak ditemukan</h1><p class="muted">Sesi ini sudah dihapus atau belum sampai ke perangkat ini</p></header><div class="row"><a class="btn" href="#home">Ke Home</a></div></div>' : s.done ? hasil(s) : kuis(s); },
 };
@@ -318,7 +318,7 @@ function promptUi() {
   $('#mnote').textContent = w ? `Menyertakan paling banyak 6 dari ${w} soal yang masih salah, supaya AI menguji kekeliruan yang sama` : 'Belum ada soal yang salah di topik ini';
   $('#here').hidden = !sample; $('#ask').disabled = !!ctl || n > SUM; $('#stop').hidden = !ctl;
 }
-function tanya(judul, isi, tombol) { const d = $('#dlg'); d.innerHTML = `<div class="in"><h2>${judul}</h2>${isi}<div class="row">${tombol}<button class="ghost" data-act="tutup">Batal</button></div></div>`; if (!d.open) d.showModal(); }
+function tanya(judul, isi, tombol, batal = 'Batal') { const d = $('#dlg'); d.innerHTML = `<div class="in"><h2>${judul}</h2>${isi}<div class="row">${tombol}<button class="ghost" data-act="tutup">${batal}</button></div></div>`; if (!d.open) d.showModal(); }
 
 const ACT = {
   cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = Array.from({ length: 10 }, (_, i) => buat(t || TOPIK_GEN[i % TOPIK_GEN.length])); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
@@ -345,12 +345,12 @@ const ACT = {
     if (col) flush(); else if (syncState === 'err') { syncState = 'wait'; showSync(); connect(); }
   },
   log() {
-    const d = $('#dlg'); d.innerHTML = `<div class="in"><h2 lang="en">Update log</h2><div class="logs" tabindex="0">${RILIS.map(([v, t, l]) => `<section><h3>Versi ${v}<span class="muted small">${t}</span></h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
-<p class="muted small sync" role="status"></p><div class="row"><button class="btn baru" data-act="muat" hidden>Perbarui</button><button class="btn" data-act="sync"><svg class="i putar" aria-hidden="true"><use href="#i-sync"/></svg>Sinkronkan</button><button class="ghost" data-act="tutup">Tutup</button></div></div>`;
+    const d = $('#dlg'); d.innerHTML = `<div class="in" lang="en"><h2>Update log</h2><div class="logs" tabindex="0">${RILIS.map(([v, t, l]) => `<section><h3>Version ${v}<span class="muted small">${t}</span></h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
+<p class="muted small sync" role="status"></p><div class="row"><button class="btn baru" data-act="muat" hidden>Update</button><button class="btn" data-act="sync"><svg class="i putar" aria-hidden="true"><use href="#i-sync"/></svg>Sync</button><button class="ghost" data-act="tutup">Close</button></div></div>`;
     showSync(); if (!d.open) d.showModal();
   },
   muat() { location.reload(); },
-  putus() { tanya('Putuskan perangkat ini?', '<p class="muted">Jawaban tetap ada di sini dan di repositori</p>', '<button class="btn" data-act="putusya">Putuskan</button>'); },
+  putus() { tanya('Disconnect this device?', '<p class="muted">Your answers stay here and in the repository</p>', '<button class="btn" data-act="putusya">Disconnect</button>', 'Cancel'); },
   putusya() { $('#dlg').close(); cfg = { repo: '', token: '', last: 0 }; clearTimeout(timer); write('invictus-cloud', cfg); syncErr = ''; sha = ''; keep(); render(); },
   sim({ id }) { const x = SIM.find(x => x.id === id); tanya(x.nama, `<p class="muted">${x.n} soal dalam ${x.min} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, `<button class="btn" data-act="simgo" data-id="${id}">Mulai simulasi</button>`); },
   simgo({ id }) { $('#dlg').close(); mulaiSim(SIM.find(x => x.id === id)); },
@@ -383,8 +383,8 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); const n = +F.n, t = F.topic;
   if (e.target.id === 'c') {
     const c = { repo: $('#repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/(\.git)?\/*$/, ''), token: $('#token').value.trim(), last: 0 }, err = $('#cerr');
-    if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) return err.textContent = 'Tulis repositori sebagai nama/repositori';
-    if (!c.token.startsWith('github_pat_')) return err.textContent = 'Pakai token fine-grained. Awalannya github_pat_';
+    if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) return err.textContent = 'Write the repository as name/repository';
+    if (!c.token.startsWith('github_pat_')) return err.textContent = 'Use a fine-grained token. It starts with github_pat_';
     err.textContent = '';
     try { await cekRepo(c); } catch (x) { return err.textContent = x.message; }
     cfg = c; sha = ''; bankSha = ''; write('invictus-cloud', cfg); syncState = 'wait'; render(); await cloud(); return page() === 'settings' && render();
