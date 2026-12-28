@@ -393,7 +393,7 @@ function intro() { // every time the app is opened, also with reduced motion: as
   const end = () => { if (done) return; done = true; el.classList.add('out'); nanti(() => { el.hidden = true; img.removeAttribute('src'); }, 320); };
   const diam = () => { if (done || el.className) return; el.classList.add('still'); nanti(end, 1400); }; // picture missing or slow: the logo itself
   el.className = ''; el.hidden = false; el.onclick = end;
-  img.onload = () => { if (done || el.className) return; el.classList.add('play'); nanti(end, INTRO_MS + 400); };
+  img.onload = () => { if (done || el.className) return; el.classList.add('play'); nanti(end, INTRO_MS + 600); };
   img.onerror = diam; nanti(diam, 1200);
   img.src = 'intro.webp' + (putar++ ? '?' + putar : ''); // a new address starts the animation again
 }
