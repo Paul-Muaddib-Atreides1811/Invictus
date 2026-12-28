@@ -384,14 +384,18 @@ addEventListener('hashchange', () => render());
 setInterval(() => { const s = cur(); if (!s || s.done || !s.sec) return; const d = sisaDetik(s), t = $('#time'); if (!d) { $('#dlg').close(); return render(); } if (t) { t.textContent = mmss(d); t.classList.toggle('low', d < 60); } }, 1000);
 
 /* ---------- Opening ---------- */
-let mati = 0;
+// An animated picture, not a video: Safari may hold a video back (Low Power Mode, autoplay rules) and then shows nothing.
+const INTRO_MS = 3000;
+let mati = [], putar = 0;
 function intro() { // every time the app is opened, also with reduced motion: asked for by the owner, and it can be skipped
-  const el = $('#intro'), v = el.querySelector('video'); let done = false; clearTimeout(mati);
-  const end = () => { if (done) return; done = true; el.classList.add('out'); mati = setTimeout(() => { el.hidden = true; v.pause(); }, 320); };
-  const diam = () => { if (done) return; el.classList.add('still'); setTimeout(end, 1400); }; // Low Power Mode blocks video: show the logo instead
-  el.className = ''; el.hidden = false; el.onclick = end; v.onended = () => setTimeout(end, 350); v.onerror = diam;
-  try { v.currentTime = 0; } catch {}
-  v.play().catch(diam); setTimeout(() => { if (v.currentTime === 0) diam(); }, 2500); setTimeout(end, 8000);
+  const el = $('#intro'), img = el.querySelector('img'); let done = false; mati.forEach(clearTimeout); mati = [];
+  const nanti = (f, ms) => mati.push(setTimeout(f, ms));
+  const end = () => { if (done) return; done = true; el.classList.add('out'); nanti(() => { el.hidden = true; img.removeAttribute('src'); }, 320); };
+  const diam = () => { if (done || el.className) return; el.classList.add('still'); nanti(end, 1400); }; // picture missing or slow: the logo itself
+  el.className = ''; el.hidden = false; el.onclick = end;
+  img.onload = () => { if (done || el.className) return; el.classList.add('play'); nanti(end, INTRO_MS + 400); };
+  img.onerror = diam; nanti(diam, 1200);
+  img.src = 'intro.webp' + (putar++ ? '?' + putar : ''); // a new address starts the animation again
 }
 // A Home Screen app usually comes back from the background without loading again. That counts as opening it, but a short trip to copy a reply does not.
 let pergi = 0;

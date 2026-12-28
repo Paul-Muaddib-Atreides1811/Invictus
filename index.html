@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#f3eee4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="intro.webp">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
 </defs></svg>
 
 <div id="intro" hidden>
-  <video src="intro.mp4" muted playsinline preload="auto" aria-label="Invictus opening"></video>
+  <img alt="Invictus">
   <div class="logo" aria-hidden="true"><svg class="mark"><use href="#mark"/></svg><svg class="word"><use href="#word"/></svg></div>
   <button type="button" class="ghost">Skip</button>
 </div>
