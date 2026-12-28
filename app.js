@@ -426,11 +426,13 @@ function intro() { // every time the app is opened, also with reduced motion: as
   hentikan?.(); const el = $('#intro'), vv = window.visualViewport; let done = false, W = 0, sejak = 0, jam = 0; const awal = performance.now();
   if (!el.firstChild) el.innerHTML = lapisanIntro($('#word path').getAttribute('d'));
   const end = () => { if (done) return; done = true; hentikan = null; clearTimeout(jam); el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; }, 260); };
-  // an iPad opens the app upright, turns it and may leave it zoomed for a moment: begin once size and zoom have settled
+  // An iPad opens the app upright and turns it. Until 0.5 s after the last size change Safari shows the page stretched by new width / old
+  // width (1.44), which puts the logo at the bottom right, and the page cannot see that (WebKit: _updateLiveResizeTransform). So wait it out.
+  const tenang = navigator.maxTouchPoints && Math.min(screen.width, screen.height) >= 700 ? 1000 : 200;
   const siaga = now => {
     if (done) return; const w = innerWidth + innerHeight * 1e4 + (vv?.scale || 1);
     if (w !== W || (vv && Math.abs(vv.scale - 1) > .01)) { W = w; sejak = now; }
-    if (now - sejak < 200 && now - awal < 1500) return requestAnimationFrame(siaga);
+    if (now - sejak < tenang && now - awal < tenang + 1300) return requestAnimationFrame(siaga);
     el.className = 'main'; jam = setTimeout(end, INTRO_MS);
   };
   hentikan = end; el.className = ''; el.hidden = false; el.onclick = end; requestAnimationFrame(siaga);
