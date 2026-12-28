@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.1', '29 Dec 2026', ['History opens faster and shows 200 sessions at a time', 'Uploads once when a quiz ends or you leave the app, not after every answer']],
   ['2.0', '29 Dec 2026', ['One damaged record or file no longer stops the app or the sync', 'History also lists unfinished sessions, and finished sessions can be deleted', 'Mock tests whose time has ended are closed by themselves', 'A failed sync tries again by itself', 'Answers in a mock test are kept when another device has a wrong clock']],
   ['1.9', '29 Dec 2026', ['Smoother intro: syncing and updates wait until it is over', 'No light flashes: the page behind the intro is dark, and the glow rises and fades once']],
   ['1.8', '28 Dec 2026', ['The intro on iPad waits until the screen has finished turning, so the logo starts in the middle']],

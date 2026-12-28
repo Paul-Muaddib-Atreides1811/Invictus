@@ -9,7 +9,7 @@ const rich = s => esc(s)
 const clone = x => JSON.parse(JSON.stringify(x));
 const HURUF = 'ABCDE', TOPS = Object.keys(TOPIK);
 const mmss = s => `${Math.floor(s / 60)}.${String(s % 60).padStart(2, '0')}`;
-const tgl = (t, l = 'id-ID') => new Date(t).toLocaleString(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmt = {}, tgl = (t, l = 'id-ID') => (fmt[l] ||= new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })).format(t); // making a formatter is slow, so keep it
 
 /* ---------- Data. Satu dokumen per sesi latihan; semua statistik dihitung dari situ. ---------- */
 let BANK = [], byId = {}, sess = new Map(), dirty = new Set(), gone = new Set(), tomb = {}, sha = '', bankSha = '';
@@ -33,7 +33,7 @@ function save(s, u = Date.now()) { s.u = Math.max(u, (s.u || 0) + 1); sess.set(s
 function drop(id) { sess.delete(id); dirty.delete(id); gone.add(id); tomb[id] = Date.now(); keep(); flush(); }
 let retry = 0;
 async function flush() { // satu penulisan pada satu waktu
-  if (web) return nanti(20000);
+  if (web) return nanti(6e5); // each upload is a new version in the repository: wait for the end of the quiz or for leaving the app
   if (!col || busy) return showSync();
   busy = true; showSync();
   try {
@@ -54,6 +54,7 @@ function syncText() {
   if (full) return 'Storage on this device is full. Delete old sessions in History';
   if (web && !cfg.token) return 'Saved on this device only. Set up sync';
   if (syncErr) return syncErr;
+  if (web && syncState === 'ok' && !busy && (dirty.size || gone.size)) return 'Saved on this device. Uploads when you finish or leave';
   return syncState === 'ok' ? (busy ? 'Saving…' : web ? `Synced ${lalu(cfg.last)}` : 'Synced on all your devices') : syncState === 'wait' ? 'Connecting…' : 'Saved on this device, not synced yet';
 }
 let siap = false, sw = null; // siap: a newer version is downloaded and waits for a reload
@@ -63,11 +64,13 @@ function showSync() {
   for (const e of document.querySelectorAll('.baru')) e.hidden = !siap;
   document.body.classList.toggle('busy', busy);
 }
-let timer = 0, gagal = 0; // gagal: failed syncs in a row
-function nanti(ms) { clearTimeout(timer); if (cfg.token) timer = setTimeout(() => cloud(), ms); showSync(); }
+let timer = 0, kapan = 0, gagal = 0; // kapan: when the timer ends; gagal: failed syncs in a row
+function nanti(ms) { // the earliest planned upload wins: starting a new quiz must not postpone the one just finished
+  const t = Date.now() + ms; if (cfg.token && (!timer || t < kapan)) { clearTimeout(timer); kapan = t; timer = setTimeout(() => { timer = 0; cloud(); }, ms); } showSync();
+}
 let layar = Promise.resolve(); // done when the opening is over: syncing and redrawing during it made it stutter
 async function cloud() {
-  await layar; if (busy || !cfg.token) return; clearTimeout(timer); busy = true; showSync();
+  await layar; if (busy || !cfg.token) return; clearTimeout(timer); timer = 0; busy = true; showSync();
   const u = new Map([...dirty].map(id => [id, sess.get(id)?.u])), hapus = [...gone], c = cfg;
   try {
     const out = await sinkron(cfg, { s: Object.fromEntries(sess), g: tomb, sha, bank: bankSha }, dirty.size + gone.size > 0);
@@ -120,6 +123,7 @@ async function connect() {
   } catch { clearTimeout(slow); syncState = 'err'; showSync(); }
 }
 
+let baris = 200; // rows shown in History
 /* ---------- Statistik ---------- */
 const soal = (s, id) => { const q = s.qs?.[id]; return q ? sahSoal(q) ? q : undefined : byId[id]; };
 function stats() {
@@ -263,8 +267,8 @@ const V = {
 <div class="row"><button class="btn" data-act="pakai">Mulai kuis</button>${navigator.clipboard?.readText ? '<button class="ghost" data-act="tempel">Tempel</button>' : ''}</div><p class="small muted" id="rst" role="status"></p></section></div></div></div>`;
   },
   history() {
-    const l = [...sess.values()].sort((a, b) => b.t - a.t);
-    return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk melanjutkannya atau membaca pembahasannya' : 'Belum ada sesi'}</p></header>${l.length ? `<div class="list">${l.map(s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${tgl(s.t)}</span></span>${s.done ? `<span class="score">${r.b}/${r.n}</span>` : ''}${ic('right')}</a>`; }).join('')}</div>` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
+    const l = [...sess.values()].sort((a, b) => b.t - a.t), sisa = l.length - baris;
+    return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk melanjutkannya atau membaca pembahasannya' : 'Belum ada sesi'}</p></header>${l.length ? `<div class="list">${l.slice(0, baris).map(s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${tgl(s.t)}</span></span>${s.done ? `<span class="score">${r.b}/${r.n}</span>` : ''}${ic('right')}</a>`; }).join('')}</div>${sisa > 0 ? `<div class="row"><button class="ghost" data-act="lagi">Tampilkan ${Math.min(200, sisa)} sesi berikutnya</button></div>` : ''}` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
   },
   settings() {
     const head = '<h2>Sync</h2><p class="muted sync" role="status"></p>', page = isi => `<div class="page narrow" lang="en"><header><h1>Settings</h1></header>
@@ -341,7 +345,8 @@ const ACT = {
   ulangsesi() { const s = cur(); mulai({ title: 'Ulangi yang salah' }, s.ids.filter((id, i) => soal(s, id) && s.ans[i] !== soal(s, id).k).map(id => soal(s, id))); },
   buatdari({ t }) { F.kind = 'quiz'; F.topics = [t]; simpanF(); location.hash = 'prompt'; },
   buang({ id }) { tanya('Hapus sesi ini?', '<p class="muted">Jawabannya ikut terhapus di semua perangkat</p>', `<button class="btn" data-act="hapus" data-id="${id}">Hapus sesi</button>`); },
-  hapus({ id }) { $('#dlg').close(); drop(id); if (page() === 'session') location.hash = 'history'; else render(); },
+  lagi() { baris += 200; render(true); },
+  hapus({ id }) { $('#dlg').close(); drop(id); if (web) nanti(1500); if (page() === 'session') location.hash = 'history'; else render(); },
   tutup() { $('#dlg').close(); },
   stop() { ctl?.abort(); },
   tanya() { if (sample && !ctl) tanyaClaude(); },
@@ -366,7 +371,7 @@ const ACT = {
   },
   muat() { location.reload(); },
   putus() { tanya('Disconnect this device?', '<p class="muted">Your answers stay here and in the repository</p>', '<button class="btn" data-act="putusya">Disconnect</button>', 'Cancel'); },
-  putusya() { $('#dlg').close(); cfg = { repo: '', token: '', last: 0 }; clearTimeout(timer); write('invictus-cloud', cfg); syncErr = ''; sha = ''; keep(); render(); },
+  putusya() { $('#dlg').close(); cfg = { repo: '', token: '', last: 0 }; clearTimeout(timer); timer = 0; write('invictus-cloud', cfg); syncErr = ''; sha = ''; keep(); render(); },
   sim({ id }) { const x = SIM.find(x => x.id === id); tanya(x.nama, `<p class="muted">${x.n} soal dalam ${x.min} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, `<button class="btn" data-act="simgo" data-id="${id}">Mulai simulasi</button>`); },
   simgo({ id }) { $('#dlg').close(); mulaiSim(SIM.find(x => x.id === id)); },
   jawab({ i }) {
