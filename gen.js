@@ -107,5 +107,5 @@ const KELAS = [
 const TOPIK_GEN = Object.keys(GEN);
 function buat(topic, f = P(GEN[topic])) {
   const r = f(), k = r[4] ? r[1].indexOf(r[4]) : r[2];
-  return { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic, lv: 2, src: 'Automatic', q: r[0], o: r[1], k, x: r[3] };
+  return { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic, lv: 2, src: 'Soal otomatis', q: r[0], o: r[1], k, x: r[3] };
 }

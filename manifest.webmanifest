@@ -1,11 +1,11 @@
 {
   "name": "Invictus",
   "short_name": "Invictus",
-  "description": "Lessons, practice and mock tests for the Tes Potensi Akademik",
+  "description": "Materi, latihan, dan simulasi Tes Potensi Akademik",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f1013",
+  "background_color": "#0c1011",
   "theme_color": "#101114",
   "icons": [
     { "src": "icons/icon192.png", "sizes": "192x192", "type": "image/png" },

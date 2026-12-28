@@ -186,13 +186,7 @@ details[open] summary .t{-webkit-line-clamp:unset}
 details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 .wrap{white-space:pre-line}
 
-#intro{position:fixed;inset:0;z-index:10;background:#0c1011;display:grid;place-items:center;transition:opacity 300ms var(--ease)}
-#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden}#intro.play img{visibility:visible}
-/* wider than the picture: its sides fade into the ground */
-@media(min-aspect-ratio:1/2){#intro::after{content:"";position:absolute;inset:0 auto 0 50%;aspect-ratio:6/13;transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,#0c1011 1%,transparent 13%,transparent 87%,#0c1011 99%)}}
+#intro{position:fixed;inset:0;z-index:10;background:#0c1011;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:opacity 240ms var(--ease)}
+#intro canvas{display:block;width:100%;height:100%}
 #intro.out{opacity:0;pointer-events:none}
-.logo{position:absolute;display:none;justify-items:center;gap:28px;color:#b99a62}.logo .mark{width:148px;height:148px}.logo .word{width:220px;height:25px;color:#e8e0d1}
-#intro.still .logo{display:grid}
-#intro .ghost{position:absolute;right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));color:#e8e0d1;border-color:rgb(232 224 209/.3)}
-#intro .ghost:hover{background:rgb(232 224 209/.1)}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}

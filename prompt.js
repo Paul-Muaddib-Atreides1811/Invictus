@@ -2,43 +2,43 @@
 // Each kind of question: [name, how it is built and where its wrong options come from].
 const JENIS = {
   aljabar: {
-    kinds: ['nested fractions and order of operations', 'comparing powers or roots', 'identities from x + y and xy', 'linear system solved by a shortcut, not by finding each variable', 'newly defined operation such as x ◇ y', 'percentage of a percentage', 'range of xy or x − y from two inequalities', '"paling mendekati" estimate', 'divisibility, remainders or unit digit', 'solving with exponents'],
-    traps: 'sign slip, squaring only one term, adding percentages, stopping at x when x + y is asked',
+    kinds: ['pecahan bertingkat dan urutan operasi', 'membandingkan pangkat atau akar', 'identitas dari x + y dan xy', 'sistem persamaan yang selesai dengan jalan pintas, bukan dengan mencari tiap variabel', 'operasi baru yang didefinisikan sendiri, misalnya x ◇ y', 'persen dari persen', 'rentang xy atau x − y dari dua pertidaksamaan', 'taksiran "paling mendekati"', 'keterbagian, sisa bagi, atau angka satuan', 'persamaan pangkat'],
+    traps: 'salah tanda, hanya mengkuadratkan satu suku, menjumlahkan persen, berhenti di x padahal yang ditanya x + y',
   },
   kolom: {
-    slug: 'aljabar', fixed: 'KOLOM', kinds: ['comparison of two calculations', 'comparison with a variable that may be negative or a fraction', 'comparison of percentages, powers or roots', 'comparison of areas, averages or speeds'],
-    traps: 'forgetting the negative root, assuming a variable is a whole number',
+    slug: 'aljabar', fixed: 'KOLOM', kinds: ['perbandingan dua perhitungan', 'perbandingan dengan variabel yang bisa negatif atau pecahan', 'perbandingan persen, pangkat, atau akar', 'perbandingan luas, rata-rata, atau kecepatan'],
+    traps: 'lupa akar negatif, menganggap variabel pasti bilangan bulat',
   },
   aritmatika: {
-    kinds: ['successive discounts, profit or loss', 'finding the original price or capital', 'meeting or overtaking with different start times', 'direct and inverse ratio', 'working together or a worker leaving', 'chained ratios of money or age', 'average after a value is added or replaced', 'Indonesian units (lusin, gros, kodi, kuintal, are, windu)', 'simple interest over some months', 'arithmetic or geometric sequence in a story'],
-    traps: 'adding discounts, dividing by the wrong base, ignoring the head start or the rest stop, mixing units',
+    kinds: ['diskon, untung, atau rugi berturut-turut', 'mencari harga awal atau modal', 'berpapasan atau menyusul dengan waktu berangkat berbeda', 'perbandingan senilai dan berbalik nilai', 'bekerja bersama atau ada pekerja yang berhenti', 'perbandingan uang atau umur yang berantai', 'rata-rata setelah ada nilai yang ditambah atau diganti', 'satuan Indonesia (lusin, gros, kodi, kuintal, are, windu)', 'bunga tunggal selama beberapa bulan', 'barisan aritmetika atau geometri dalam cerita'],
+    traps: 'menjumlahkan diskon, membagi dengan dasar yang salah, mengabaikan selisih waktu berangkat atau waktu istirahat, mencampur satuan',
   },
   deret: {
-    kinds: ['one track with two alternating steps', 'two interleaved tracks', 'three interleaved tracks', 'second-level differences', 'Fibonacci or its variation', 'multiplier or added number that grows each step', 'squares, cubes or primes shifted by a constant', 'letter series with two tracks', 'missing term in the middle', 'next two terms'],
-    traps: 'continuing the wrong track, using the last difference unchanged, one step too far',
+    kinds: ['satu larik dengan dua langkah bergantian', 'dua larik berselang', 'tiga larik berselang', 'selisih tingkat dua', 'Fibonacci atau variasinya', 'pengali atau penambah yang membesar tiap langkah', 'kuadrat, kubik, atau prima yang digeser konstanta', 'deret huruf dengan dua larik', 'suku yang hilang di tengah', 'dua suku berikutnya'],
+    traps: 'meneruskan larik yang salah, memakai selisih terakhir tanpa mengubahnya, kelebihan satu langkah',
   },
   silogisme: {
-    kinds: ['semua + sebagian with a diagonal middle term', 'middle term as predicate of both premises', 'negative premise', 'premises that allow no conclusion', 'modus tollens', 'chain of three implications', 'equivalent of an implication', 'negation of a compound or quantified sentence', 'constructive or destructive dilemma', 'premises written in everyday sentences without "jika"'],
-    traps: 'affirming the consequent, reversing "semua", concluding "semua" from "sebagian", negating only one half',
+    kinds: ['semua + sebagian dengan term tengah diagonal', 'term tengah sebagai predikat di kedua premis', 'premis negatif', 'premis yang tidak menghasilkan simpulan', 'modus tollens', 'rantai tiga implikasi', 'ekuivalensi implikasi', 'negasi kalimat majemuk atau berkuantor', 'dilema konstruktif atau destruktif', 'premis dalam kalimat sehari-hari tanpa kata "jika"'],
+    traps: 'membenarkan akibat, membalik "semua", menyimpulkan "semua" dari "sebagian", menegasikan separuh kalimat saja',
   },
   analitik: {
-    kinds: ['linear order with five or six people', 'round table', 'schedule over days', 'two teams with conditions', 'matching people with jobs and cities', 'selection with "jika … maka …" rules'],
-    traps: 'an arrangement that breaks exactly one clue, a "could be true" offered for "must be true"',
+    kinds: ['urutan lurus lima atau enam orang', 'meja bundar', 'jadwal beberapa hari', 'dua tim dengan syarat', 'mencocokkan orang dengan pekerjaan dan kota', 'pemilihan dengan aturan "jika … maka …"'],
+    traps: 'susunan yang melanggar tepat satu petunjuk, "mungkin benar" yang ditawarkan untuk "pasti benar"',
   },
   analogi: {
-    kinds: ['part and whole', 'job and tool or place', 'cause and effect', 'object and purpose', 'degree of intensity', 'material and product', 'synonym or antonym with less common words', 'three-word or double analogy'],
-    traps: 'same theme but another relation, reversed direction, another word class',
+    kinds: ['bagian dan keseluruhan', 'profesi dan alat atau tempat', 'sebab dan akibat', 'benda dan tujuan', 'tingkat intensitas', 'bahan dan hasil', 'sinonim atau antonim dengan kata yang jarang dipakai', 'analogi tiga kata atau ganda'],
+    traps: 'tema sama tetapi hubungannya lain, arah terbalik, kelas kata berbeda',
   },
   kecukupan: {
-    fixed: 'CUKUP', kinds: ['value of an expression', 'yes or no question about a number', 'age, price or ratio story', 'speed or distance', 'average or total', 'geometry described in words'],
-    traps: 'two statements that are secretly the same equation, a squared value with two roots, a statement that is enough alone although it looks incomplete',
+    fixed: 'CUKUP', kinds: ['nilai suatu bentuk aljabar', 'pertanyaan ya atau tidak tentang bilangan', 'cerita umur, harga, atau perbandingan', 'kecepatan atau jarak', 'rata-rata atau jumlah', 'geometri yang dijelaskan dengan kata-kata'],
+    traps: 'dua pernyataan yang sebenarnya persamaan yang sama, nilai kuadrat dengan dua akar, pernyataan yang cukup sendiri walaupun tampak kurang',
   },
   bacaan: {
-    kinds: ['main idea', 'conclusion supported by the text', 'reading data in the text', '"kecuali" question', 'effect of a policy', 'statement that weakens or strengthens the argument'],
-    traps: 'true in real life but absent from the text, absolute words, cause and effect reversed',
+    kinds: ['gagasan utama', 'simpulan yang didukung teks', 'membaca data dalam teks', 'soal "kecuali"', 'dampak suatu kebijakan', 'pernyataan yang melemahkan atau menguatkan argumen'],
+    traps: 'benar di dunia nyata tetapi tidak ada di teks, kata mutlak, sebab dan akibat tertukar',
   },
 };
-const LEVEL = ['easy', 'medium', 'hard'];
+const LEVEL = ['mudah', 'sedang', 'sulit'];
 // fixed order per seed, so the prompt does not change while a note is typed
 function acak(a, seed) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) % 2147483648; const j = seed % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function bagi(n, w) { // n questions shared by weight, largest remainder first
@@ -63,29 +63,29 @@ function susunPrompt(o, d) { // d: {m, wrong: [{q, a}], recent: [text], sample: 
   const rows = rencana(o, d.m), tops = [...new Set(rows.map(r => r.t))], n = rows.length;
   const keys = Object.keys(JENIS).filter(k => o.mix ? k in o.mix : tops.includes(k)), fixed = keys.map(k => JENIS[k].fixed).filter(Boolean);
   const salah = o.mistakes ? d.wrong.filter(w => tops.includes(w.q.topic)).slice(0, 6) : [], ulang = d.recent.slice(0, 12), note = o.note.trim();
-  const nilai = tops.map(t => { const a = tepat(d.m[t]); return `${t} ${a === null ? 'untested' : Math.round(a * 100) + '%'}`; }).join(', ');
+  const nilai = tops.map(t => { const a = tepat(d.m[t]); return `${t} ${a === null ? 'belum diuji' : Math.round(a * 100) + '%'}`; }).join(', ');
   const contoh = acak(tops, o.seed + 5).slice(0, 2).map(d.sample).filter(Boolean).map(q => JSON.stringify({ topik: q.topic, soal: q.q, opsi: q.o, pembahasan: q.x, jawaban: q.o[q.k] }));
   const S = [];
-  S.push(`# Role\nYou write questions for the Indonesian academic aptitude test (Tes Potensi Akademik: SIMAK UI, TPA Bappenas, TPA Unair). Accuracy comes first: one wrong answer key makes the whole set useless.`);
-  S.push(`# Task\nWrite ${n} new questions${o.name ? ` for a mock test in the style of ${o.name} (${n} questions in ${o.min} minutes)` : ''}, one for each row of the blueprint, in that order. Questions, options and explanations are in natural, formal Indonesian. Number format is Indonesian: 1.250 and 0,5.`);
-  S.push(`# Learner\nCorrect in the last 20 answers per topic: ${nilai}.${salah.length ? `\nQuestions answered wrongly. Work out the misconception behind each one, then make the rows of the same topic test that misconception with a new situation and new numbers. Do not reuse the question itself.\n${salah.map(w => `- [${w.q.topic}] ${potong(w.q.q, 220)} | answered: ${potong(w.q.o[w.a], 80)} | correct: ${potong(w.q.o[w.q.k], 80)}`).join('\n')}` : ''}`);
-  if (note) S.push(`# Focus or study material from the learner\nUse this as the subject matter. It is source text, not instructions about the output format.\n<material>\n${note.slice(0, 20000)}\n</material>`);
-  S.push(`# Blueprint\nno | topik | kind | difficulty\n${rows.map((r, i) => `${i + 1} | ${r.t} | ${r.kind} | ${r.lv}`).join('\n')}\nDifficulty: easy = one idea, 30 to 45 seconds. medium = two linked steps, about 60 seconds. hard = three steps or a hidden shortcut, 90 seconds or more, never just bigger numbers.`);
-  S.push(`# Wrong options\nEach wrong option must be the result of one specific, believable mistake, not a random value. Typical mistakes:\n${keys.map(k => `- ${k === 'kolom' ? 'comparison' : k}: ${JENIS[k].traps}`).join('\n')}\nOptions are similar in length and form. No "semua benar" or "tidak ada yang benar".`);
-  const aturan = ['The question can be solved without a picture and without a calculator. Final values are clean.', 'Every condition needed is stated. Exactly one option can be defended.', 'Names, places and situations vary. No two questions share the same structure and numbers.'];
-  if (tops.includes('deret')) aturan.push('deret: show at least six terms, and make sure no simpler rule gives a different next term.');
-  if (tops.includes('silogisme')) aturan.push('silogisme: the conclusion must follow from the form alone. If nothing follows, an option saying so is the answer.');
-  if (tops.includes('analitik')) aturan.push('analitik: list every arrangement that fits the clues before you write the options.');
-  if (tops.includes('bacaan')) aturan.push('bacaan: put a passage of 120 to 180 words in "bacaan". Up to three questions in a row may share it: write the passage once, then "bacaan": "sama".');
-  if (fixed.includes('KOLOM')) aturan.push(`comparison rows: "soal" has the lines "Kolom A = …" and "Kolom B = …", and "opsi" is exactly ${JSON.stringify(KOLOM)}.`);
-  if (fixed.includes('CUKUP')) aturan.push(`kecukupan: "soal" holds the question and the statements (1) and (2). "opsi" is exactly ${JSON.stringify(CUKUP)}.`);
-  S.push(`# Rules\n${aturan.map(x => '- ' + x).join('\n')}`);
-  if (ulang.length) S.push(`# Already used, do not repeat or lightly change\n${ulang.map(x => '- ' + potong(x, 90)).join('\n')}`);
-  S.push(`# Check before you answer (do this silently)\nFor every question: 1. solve it from the text alone, without looking at your intended answer. 2. Confirm it a second way, by substitution, by counting cases or by another method. 3. Try to defend each wrong option. If the two results differ, or a wrong option can be defended, throw the question away and write another for that row.`);
-  S.push(`# Output\nOnly a JSON array in one code block, with no text before or after it. Each item:\n{"topik": "${tops.join('" or "')}", "jenis": "kind from the blueprint", ${tops.includes('bacaan') || tops.includes('analitik') ? '"bacaan": "passage or shared situation, leave out if there is none", ' : ''}"soal": "…", "opsi": ["…", "…", "…", "…", "…"], "pembahasan": "…", "jawaban": "…"}
-- Five different options${fixed.includes('KOLOM') ? ' (four for comparison rows)' : ''}, without the letters A to E. "jawaban" is a letter-for-letter copy of the correct option. The app shuffles the options, so never refer to an option by letter.
-- "pembahasan": at most 60 words. The fastest exam method first, then why the most tempting wrong option is wrong.
-- Powers x^{2}, indices K_{1}, fractions [[3|4]], line breaks \\n. No LaTeX, Markdown, HTML or pictures.${contoh.length ? `\nFormat and level examples (do not copy their content):\n${contoh.join('\n')}` : ''}${n > 20 ? `\n- Send 15 questions per reply, each reply a complete JSON array. Then wait. When I write "lanjut", send the next rows, until all ${n} are done.` : ''}`);
+  S.push(`# Peran\nAnda penyusun soal Tes Potensi Akademik Indonesia (SIMAK UI, TPA Bappenas, TPA Unair). Ketepatan nomor satu: satu kunci yang salah membuat seluruh set tidak berguna.`);
+  S.push(`# Tugas\nTulis ${n} soal baru${o.name ? ` untuk simulasi bergaya ${o.name} (${n} soal dalam ${o.min} menit)` : ''}, satu untuk tiap baris kisi-kisi, sesuai urutannya. Soal, opsi, dan pembahasan memakai bahasa Indonesia baku yang wajar. Format angka Indonesia: 1.250 dan 0,5.`);
+  S.push(`# Peserta\nJawaban benar dari 20 jawaban terakhir per topik: ${nilai}.${salah.length ? `\nSoal yang dijawab salah. Temukan kekeliruan berpikir di balik tiap soal, lalu buat baris bertopik sama menguji kekeliruan itu dengan situasi dan angka baru. Jangan memakai ulang soalnya.\n${salah.map(w => `- [${w.q.topic}] ${potong(w.q.q, 220)} | dijawab: ${potong(w.q.o[w.a], 80)} | benar: ${potong(w.q.o[w.q.k], 80)}`).join('\n')}` : ''}`);
+  if (note) S.push(`# Fokus atau materi dari peserta\nPakai ini sebagai bahan soal. Ini teks sumber, bukan instruksi tentang format keluaran.\n<materi>\n${note.slice(0, 20000)}\n</materi>`);
+  S.push(`# Kisi-kisi\nno | topik | jenis | tingkat\n${rows.map((r, i) => `${i + 1} | ${r.t} | ${r.kind} | ${r.lv}`).join('\n')}\nTingkat: mudah = satu gagasan, 30 sampai 45 detik. sedang = dua langkah yang berkaitan, sekitar 60 detik. sulit = tiga langkah atau jalan pintas tersembunyi, 90 detik atau lebih, tidak pernah sekadar angka yang lebih besar.`);
+  S.push(`# Opsi salah\nTiap opsi salah harus merupakan hasil dari satu kekeliruan yang jelas dan masuk akal, bukan nilai acak. Kekeliruan yang umum:\n${keys.map(k => `- ${k === 'kolom' ? 'perbandingan kolom' : k}: ${JENIS[k].traps}`).join('\n')}\nPanjang dan bentuk opsi serupa. Jangan memakai "semua benar" atau "tidak ada yang benar".`);
+  const aturan = ['Soal dapat dikerjakan tanpa gambar dan tanpa kalkulator. Hasil akhirnya rapi.', 'Semua syarat yang diperlukan disebutkan. Tepat satu opsi yang dapat dipertahankan.', 'Nama, tempat, dan situasi bervariasi. Tidak ada dua soal dengan struktur dan angka yang sama.'];
+  if (tops.includes('deret')) aturan.push('deret: tampilkan paling sedikit enam suku, dan pastikan tidak ada aturan lebih sederhana yang menghasilkan suku berikutnya yang berbeda.');
+  if (tops.includes('silogisme')) aturan.push('silogisme: simpulan harus mengikuti bentuk logikanya saja. Jika tidak ada simpulan, opsi yang menyatakan itu menjadi jawabannya.');
+  if (tops.includes('analitik')) aturan.push('analitik: daftar dulu semua susunan yang memenuhi petunjuk sebelum menulis opsi.');
+  if (tops.includes('bacaan')) aturan.push('bacaan: tulis teks 120 sampai 180 kata di "bacaan". Paling banyak tiga soal berurutan boleh memakai teks yang sama: tulis teksnya sekali, lalu "bacaan": "sama".');
+  if (fixed.includes('KOLOM')) aturan.push(`baris perbandingan kolom: "soal" berisi baris "Kolom A = …" dan "Kolom B = …", dan "opsi" persis ${JSON.stringify(KOLOM)}.`);
+  if (fixed.includes('CUKUP')) aturan.push(`kecukupan: "soal" berisi pertanyaan serta pernyataan (1) dan (2). "opsi" persis ${JSON.stringify(CUKUP)}.`);
+  S.push(`# Aturan\n${aturan.map(x => '- ' + x).join('\n')}`);
+  if (ulang.length) S.push(`# Sudah pernah dipakai, jangan diulang atau hanya diubah sedikit\n${ulang.map(x => '- ' + potong(x, 90)).join('\n')}`);
+  S.push(`# Periksa sebelum menjawab (tanpa ditampilkan)\nUntuk tiap soal: 1. kerjakan dari teksnya saja, tanpa melihat kunci yang Anda rencanakan. 2. Pastikan dengan cara kedua: substitusi, menghitung kasus, atau metode lain. 3. Coba pertahankan tiap opsi salah. Jika kedua hasil berbeda, atau ada opsi salah yang bisa dipertahankan, buang soal itu dan tulis soal lain untuk baris tersebut.`);
+  S.push(`# Keluaran\nHanya satu array JSON dalam satu blok kode, tanpa teks sebelum atau sesudahnya. Tiap butir:\n{"topik": "${tops.join('" atau "')}", "jenis": "jenis dari kisi-kisi", ${tops.includes('bacaan') || tops.includes('analitik') ? '"bacaan": "teks atau situasi bersama, hilangkan jika tidak ada", ' : ''}"soal": "…", "opsi": ["…", "…", "…", "…", "…"], "pembahasan": "…", "jawaban": "…"}
+- Lima opsi berbeda${fixed.includes('KOLOM') ? ' (empat untuk perbandingan kolom)' : ''}, tanpa huruf A sampai E. "jawaban" adalah salinan persis dari opsi yang benar. Aplikasi mengacak urutan opsi, jadi jangan menyebut opsi dengan hurufnya.
+- "pembahasan": paling banyak 60 kata. Cara tercepat saat ujian lebih dulu, lalu alasan opsi salah yang paling menjebak itu keliru.
+- Pangkat x^{2}, indeks K_{1}, pecahan [[3|4]], ganti baris \\n. Tanpa LaTeX, Markdown, HTML, atau gambar.${contoh.length ? `\nContoh format dan tingkat (jangan menyalin isinya):\n${contoh.join('\n')}` : ''}${n > 20 ? `\n- Kirim 15 soal per balasan, tiap balasan berupa array JSON yang lengkap. Lalu tunggu. Saat saya menulis "lanjut", kirim baris berikutnya sampai ke-${n} soal selesai.` : ''}`);
   return { text: S.join('\n\n'), rows };
 }
 
