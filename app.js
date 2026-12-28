@@ -63,8 +63,9 @@ function showSync() {
 }
 let timer = 0;
 function nanti(ms) { clearTimeout(timer); if (cfg.token) timer = setTimeout(() => cloud(), ms); showSync(); }
+let layar = Promise.resolve(); // done when the opening is over: syncing and redrawing during it made it stutter
 async function cloud() {
-  if (busy || !cfg.token) return; clearTimeout(timer); busy = true; showSync();
+  await layar; if (busy || !cfg.token) return; clearTimeout(timer); busy = true; showSync();
   const u = new Map([...dirty].map(id => [id, sess.get(id)?.u])), hapus = [...gone], c = cfg;
   try {
     const out = await sinkron(cfg, { s: Object.fromEntries(sess), g: tomb, sha, bank: bankSha }, dirty.size + gone.size > 0);
@@ -80,7 +81,7 @@ async function cloud() {
   finally { busy = false; showSync(); }
   if (syncState === 'ok' && (dirty.size || gone.size)) nanti(20000);
 }
-const segar = () => { if (!['practice', 'prompt', 'settings'].includes(page()) && !$('#dlg').open) render(true); };
+const segar = async () => { await layar; if (!['practice', 'prompt', 'settings'].includes(page()) && !$('#dlg').open) render(true); };
 const pakaiBank = a => { BANK = a; byId = {}; for (const q of a) byId[q.id] = q; };
 async function connect() {
   const c = window.claude;
@@ -425,7 +426,8 @@ let hentikan = null;
 function intro() { // every time the app is opened, also with reduced motion: asked for by the owner. A tap ends it
   hentikan?.(); const el = $('#intro'), vv = window.visualViewport; let done = false, W = 0, sejak = 0, jam = 0; const awal = performance.now();
   if (!el.firstChild) el.innerHTML = lapisanIntro($('#word path').getAttribute('d'));
-  const end = () => { if (done) return; done = true; hentikan = null; clearTimeout(jam); el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; }, 260); };
+  let bebas; layar = new Promise(r => bebas = r);
+  const end = () => { if (done) return; done = true; hentikan = null; clearTimeout(jam); el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; bebas(); }, 260); };
   // An iPad opens the app upright and turns it. Until 0.5 s after the last size change Safari shows the page stretched by new width / old
   // width (1.44), which puts the logo at the bottom right, and the page cannot see that (WebKit: _updateLiveResizeTransform). So wait it out.
   const tenang = navigator.maxTouchPoints && Math.min(screen.width, screen.height) >= 700 ? 1000 : 200;
@@ -458,7 +460,7 @@ async function start(d) {
   render(); if (F.intro) intro(); else $('#intro').hidden = true;
   connect(); pasang().catch(() => {});
   if (web) { const n = navigator.serviceWorker; if (n?.controller) n.addEventListener('controllerchange', () => { siap = true; showSync(); });
-    n?.register('sw.js').then(r => sw = r).catch(() => {}); return; }
+    layar.then(() => n?.register('sw.js')).then(r => sw = r).catch(() => {}); return; }
   sample = await window.claude?.use?.('sample') || null; promptUi();
 }
 window.claude?.hot?.snapshot(() => ({ F }));

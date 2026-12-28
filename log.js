@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['1.9', '29 Dec 2026', ['Smoother intro: syncing and updates wait until it is over', 'No light flashes: the page behind the intro is dark, and the glow rises and fades once']],
   ['1.8', '28 Dec 2026', ['The intro on iPad waits until the screen has finished turning, so the logo starts in the middle']],
   ['1.7', '28 Dec 2026', ['Answers from two tabs or two devices are now combined, none are lost', 'A finished mock test cannot be replaced by an old copy', 'Mock tests keep to their own topics before sync is set up', 'Automatic quizzes no longer repeat a question', 'AI replies with a missing text or two equal options are skipped']],
   ['1.6', '28 Dec 2026', ['Settings, sync messages and this log are in English']],

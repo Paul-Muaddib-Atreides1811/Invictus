@@ -11,6 +11,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
+/* While the opening shows, the page itself is dark too (or Safari flashes the light page as the iPad turns) and the app behind it is not drawn */
+html{background:none}html:has(#intro:not([hidden],.out)){background:#0c1011}#intro:not([hidden],.out)~*{visibility:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;overflow:hidden}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0}
 h1{font:400 30px/1.15 Marcellus,Georgia,serif}
@@ -194,7 +196,7 @@ details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 .busy .putar{animation:putar 900ms linear infinite}@keyframes putar{to{transform:rotate(1turn)}}
 
 #intro{position:fixed;inset:0;z-index:10;background:#0c1011;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:opacity 240ms var(--ease)}
-/* only transform and opacity move here: see intro.js */
+/* only transform and opacity move here (see intro.js), and nothing that moves is cut out by a round clip or clip-path */
 #intro{color:#b99a62;overflow:hidden}
 #intro .logo{--d:min(47vw,35vh);position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)*-.625) 0 0 calc(var(--d)*-.5)}
 #intro .logo div{position:absolute;inset:0;will-change:transform,opacity}
@@ -205,19 +207,19 @@ details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 #intro .logo .sisi{overflow:hidden;will-change:auto}#intro .logo .kiri{right:50%}#intro .logo .kanan{left:50%}
 #intro .sisi>div{width:200%}#intro .logo .kanan>div{left:-100%}
 #intro .kiri>div{transform:rotate(-181deg)}#intro .kanan>div{transform:rotate(181deg)}#intro .terang{stroke:#e9d5a0}
-#intro .logo .dalam{inset:15.4%;border-radius:50%;overflow:hidden;will-change:auto}
-#intro .logo .pilar{inset:-22.25%;transform:translateY(46%)}
-#intro .cahaya{background:radial-gradient(closest-side,rgb(214 178 110/.45),rgb(150 118 70/.14))}
+#intro .logo .dalam{inset:15.4%;will-change:auto}
+#intro .logo .pilar{inset:-22.25%;transform-origin:50% 83%;transform:scaleY(0)}#intro .logo .p3{transform-origin:50% 50%}
+#intro .cahaya{background:radial-gradient(closest-side,rgb(214 178 110/.45),rgb(150 118 70/.14) 99%,transparent)}
 #intro .duri{color:#86683c}#intro .surya{color:#f6e6ac}#intro .cincin{color:#d8bd83}
-#intro .logo .sorot{inset:auto 25% 86%;height:150%;transform-origin:50% 100%;background:linear-gradient(0deg,rgb(255 240 190/.7),rgb(214 178 110/.34) 14%,rgb(120 92 56/0));-webkit-clip-path:polygon(0 0,100% 0,62% 100%,38% 100%);clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
+#intro .logo .sorot{inset:auto 25% 86%;height:150%;transform-origin:50% 100%}
 #intro .percik{color:#f6e6ac;transform-origin:50% 14%}
 #intro .logo .nama{inset:104.5% -23% auto;height:auto;aspect-ratio:942/104;color:#e8e0d1;overflow:hidden}
 #intro .nama i{position:absolute;inset:-1px -1px -1px -30%;background:linear-gradient(90deg,transparent,#0c1011 23%);will-change:transform}
 .main .cincin{animation:i-cincin 900ms var(--ease) both}
-.main .sinar{animation:i-sinar 1.55s 200ms ease-out both}
+.main .sinar{animation:i-sinar 2.5s 200ms linear both}
 .main .surya{animation:i-surya 2.2s 260ms ease-in-out both}
 .main .sisi>div{animation:i-putar 900ms 420ms cubic-bezier(.45,.05,.3,1) both}
-.main .cahaya{animation:i-cahaya 1.7s 500ms ease-out both}
+.main .cahaya{animation:i-cahaya 2.1s 500ms linear both}
 .main .pilar{animation:i-naik 620ms 620ms var(--ease) both}.main .p2{animation-delay:720ms}.main .p3{animation-delay:820ms}
 .main .duri{animation:i-duri 560ms 960ms var(--ease) both}
 .main .sorot{animation:i-sorot 1.2s 1.45s ease-out both}
@@ -227,13 +229,13 @@ details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 .main .nama{animation:i-muncul 1ms 1.8s both}
 .main .nama i{animation:i-nama 700ms 1.8s ease-in-out both}
 @keyframes i-cincin{0%{opacity:0;transform:scale(.9)}35%{opacity:1}60%{opacity:1;transform:none}to{opacity:0;transform:none}}
-@keyframes i-sinar{0%{opacity:0;transform:scale(.7)}30%{opacity:1}55%{opacity:.55}to{opacity:0;transform:none}}
+@keyframes i-sinar{0%{opacity:0;transform:scale(.7)}45%{opacity:1}60%{opacity:1}to{opacity:0;transform:none}}
 @keyframes i-surya{0%{opacity:0;transform:scale(.96)}18%{opacity:1;transform:none}72%{opacity:1}to{opacity:0}}
 @keyframes i-putar{3%{opacity:1}to{opacity:1;transform:none}}
 @keyframes i-naik{to{transform:none}}
-@keyframes i-cahaya{0%,to{opacity:0}30%{opacity:1}}
+@keyframes i-cahaya{0%,to{opacity:0}35%,60%{opacity:1}}
 @keyframes i-duri{0%{opacity:0;transform:scale(.5)}30%{opacity:1}to{opacity:1;transform:none}}
-@keyframes i-sorot{0%{opacity:0;transform:scaleX(.3)}35%{opacity:1}to{opacity:0;transform:none}}
+@keyframes i-sorot{0%{opacity:0;transform:scaleX(.3)}45%{opacity:1}to{opacity:0;transform:none}}
 @keyframes i-percik{0%{opacity:0;transform:scale(.25)}25%{opacity:1}to{opacity:0;transform:scale(1.15)}}
 @keyframes i-muncul{to{opacity:1}}
 @keyframes i-hilang{to{opacity:0}}

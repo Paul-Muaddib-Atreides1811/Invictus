@@ -5,12 +5,12 @@ const LOGO = 'M578.41 122.05C772.21 162.25 904.19 342.53 883.98 539.41C863.77 73
 function lapisanIntro(word) {
   const p = LOGO.split(/(?=M)/), badan = p[0] + p[2] + p[3], svg = (isi, k = '', v = '0 0 1000 1000') => `<svg class="${k}" viewBox="${v}">${isi}</svg>`;
   const titik = Array.from({ length: 40 }, () => { const a = (Math.random() - .5) * 1.5, r = 40 + Math.random() * 230; return `<circle cx="${500 + Math.sin(a) * r}" cy="${330 - Math.cos(a) * r}" r="${2 + Math.random() * 4}"/>`; }).join('');
-  const busur = (x, s) => `<div class="sisi ${s}"><div>${svg(`<path d="M500 130A370 370 0 0 ${x < 500 ? 0 : 1} 500 870" fill="none" stroke="currentColor" stroke-width="33"/><path class="terang" d="M500 130A370 370 0 0 ${x < 500 ? 0 : 1} ${x} 134" fill="none" stroke-width="33"/>`)}</div></div>`;
-  const pilar = (n, ...r) => `<div class="pilar p${n}">${svg(`<clipPath id="ip${n}">${r.map(([x, w]) => `<rect x="${x}" y="400" width="${w}" height="460"/>`).join('')}</clipPath><path d="${badan}" fill-rule="evenodd" clip-path="url(#ip${n})"/>`)}</div>`;
+  const busur = (x, s) => `<div class="sisi ${s}"><div>${svg(`<path d="M500 130A370 370 0 0 ${x < 500 ? 0 : 1} 500 870" fill="none" stroke="currentColor" stroke-width="36"/><path class="terang" d="M500 130A370 370 0 0 ${x < 500 ? 0 : 1} ${x} 134" fill="none" stroke-width="36"/>`)}</div></div>`;
+  const pilar = (n, ...r) => `<div class="pilar p${n}">${svg(`<clipPath id="ip${n}">${r.map(([x, w]) => `<rect x="${x}" y="400" width="${w}" height="460"/>`).join('')}</clipPath><clipPath id="ib${n}"><circle cx="500" cy="500" r="351.5"/></clipPath><g clip-path="url(#ib${n})"><path d="${badan}" fill-rule="evenodd" clip-path="url(#ip${n})"/></g>`)}</div>`;
   return `<div class="logo"><div class="sinar"></div><div class="perunggu">${busur(446, 'kiri')}${busur(554, 'kanan')}
 <div class="dalam"><div class="cahaya"></div>${pilar(1, [455, 90])}${pilar(2, [350, 105], [545, 105])}${pilar(3, [150, 200], [650, 200])}</div>
 <div class="duri">${svg(`<path d="${p.slice(4).join('').replace(p[4], 'M473 348.39Q480 240 500 168Q520 240 527 348.39Z')}"/>`)}</div></div>
-<div class="sorot"></div><div class="percik">${svg(titik)}</div>
+<div class="sorot">${svg('<linearGradient id="ig" x2="0" y1="1" y2="0"><stop stop-color="#fff0be" stop-opacity=".7"/><stop offset=".14" stop-color="#d6b26e" stop-opacity=".34"/><stop offset="1" stop-color="#785c38" stop-opacity="0"/></linearGradient><path fill="url(#ig)" d="M0 0H100L62 100H38Z"/>', '" preserveAspectRatio="none', '0 0 100 100')}</div><div class="percik">${svg(titik)}</div>
 <div class="emas">${svg(`<path d="${LOGO}" fill-rule="evenodd"/>`)}</div><div class="surya">${svg('<circle cx="500" cy="500" r="146" fill="#0c1011"/><circle cx="500" cy="500" r="128"/>')}</div><div class="cincin">${svg('<circle cx="500" cy="500" r="126" fill="none" stroke="currentColor" stroke-width="5"/>')}</div>
 <div class="nama">${svg(`<path d="${word}"/>`, '', '0 -2 942 104')}<i></i></div></div>`;
 }
