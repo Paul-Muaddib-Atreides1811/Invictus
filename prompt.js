@@ -109,12 +109,13 @@ function bacaBalasan(text) { // outside data: only complete, consistent question
     if (!('soal' in r)) continue;
     const sama = s(r.bacaan, 8000) && r.bacaan.trim().toLowerCase() === 'sama'; if (s(r.bacaan, 8000) && !sama) p = r.bacaan.trim();
     if (sama && !p) { bad++; continue; } // its text is in a reply that was not pasted
-    if (!s(r.soal, 4000) || !Array.isArray(r.opsi) || !Object.hasOwn(TOPIK, r.topik)) { bad++; continue; }
+    const topik = String(r.topik).trim().toLowerCase(); // AIs sometimes write "Aljabar"
+    if (!s(r.soal, 4000) || !Array.isArray(r.opsi) || !Object.hasOwn(TOPIK, topik)) { bad++; continue; }
     let o = r.opsi.map(x => String(x).trim()); const key = String(r.jawaban).trim(), tetap = o.join() === KOLOM.join() || o.join() === CUKUP.join();
     if (!(o.length === 5 || (tetap && o.length === 4)) || o.some(x => !x || x.length > 600) || new Set(o.map(x => isNaN(angka(x)) ? x : angka(x) + x.slice(-1).replace(/[^%]/, ''))).size !== o.length || !o.includes(key)) { bad++; continue; }
     if (seen.has(r.soal + (r.bacaan ? p : ''))) continue; seen.add(r.soal + (r.bacaan ? p : ''));
     if (!tetap) o = o.every(x => !isNaN(angka(x))) ? o.sort((a, b) => angka(a) - angka(b)) : SH(o);
-    list.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic: r.topik, lv: 2, src: 'AI', q: r.soal.trim(), o, k: o.indexOf(key), x: s(r.pembahasan, 4000) ? r.pembahasan.trim() : '', ...(s(r.jenis, 200) ? { j: r.jenis.trim() } : {}), ...(s(r.bacaan, 8000) && p ? { p } : {}) });
+    list.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic: topik, lv: 2, src: 'AI', q: r.soal.trim(), o, k: o.indexOf(key), x: s(r.pembahasan, 4000) ? r.pembahasan.trim() : '', ...(s(r.jenis, 200) ? { j: r.jenis.trim() } : {}), ...(s(r.bacaan, 8000) && p ? { p } : {}) });
   }
   return { list, bad };
 }
