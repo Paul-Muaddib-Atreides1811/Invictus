@@ -19,8 +19,15 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 { const j = read(KEY, {}); for (const s of j.s || []) sess.set(s.id, s); dirty = new Set(j.d); gone = new Set(j.g); tomb = j.t || {}; sha = j.h || ''; }
 let cfg = read('invictus-cloud', { repo: '', token: '', last: 0 });
-const keep = () => { full = !write(KEY, { s: [...sess.values()], d: [...dirty], g: [...gone], t: tomb, h: sha }); };
-function save(s) { s.u = Date.now(); sess.set(s.id, s); dirty.add(s.id); keep(); flush(); }
+// Another tab may have saved since: take its sessions in before writing, or they would be lost. The Claude version syncs tabs itself.
+function serap() {
+  if (!web) return false; const j = read(KEY, {}), now = gabung({ s: Object.fromEntries(sess), g: tomb }, { s: Object.fromEntries((j.s || []).map(s => [s.id, s])), g: j.t }); let ch = false;
+  for (const id of j.g || []) if (!Object.hasOwn(tomb, id)) gone.add(id);
+  for (const [id, s] of Object.entries(now.s)) if (s !== sess.get(id)) { ch = true; if (j.d?.includes(id)) dirty.add(id); }
+  ch ||= Object.keys(now.s).length !== sess.size; sess = new Map(Object.entries(now.s)); tomb = now.g; return ch;
+}
+const keep = () => { serap(); full = !write(KEY, { s: [...sess.values()], d: [...dirty], g: [...gone], t: tomb, h: sha }); };
+function save(s, u = Date.now()) { s.u = u; sess.set(s.id, s); dirty.add(s.id); keep(); flush(); }
 function drop(id) { sess.delete(id); dirty.delete(id); gone.add(id); tomb[id] = Date.now(); keep(); flush(); }
 let retry = 0;
 async function flush() { // satu penulisan pada satu waktu
@@ -30,7 +37,7 @@ async function flush() { // satu penulisan pada satu waktu
   try {
     while (dirty.size || gone.size) {
       if (gone.size) { const [id] = gone; await col.doc(id).delete(); gone.delete(id); }
-      else { const [id] = dirty, s = sess.get(id), u = s?.u; if (s) await col.doc(id).set(clone(s)); if (sess.get(id)?.u === u) dirty.delete(id); }
+      else { const [id] = dirty, s = sess.get(id), u = s?.u; if (s) await col.doc(id).set(clone(s)); if (sess.get(id) === s && s?.u === u) dirty.delete(id); }
       keep(); retry = 0;
     }
     syncState = 'ok';
@@ -63,9 +70,9 @@ async function cloud() {
     const out = await sinkron(cfg, { s: Object.fromEntries(sess), g: tomb, sha, bank: bankSha }, dirty.size + gone.size > 0);
     if (c !== cfg) return; // disconnected or changed meanwhile
     // answers given while the request was running are kept: merge once more with what is here now
-    const now = gabung({ s: Object.fromEntries(sess), g: tomb }, out), ch = Object.keys(now.s).length !== sess.size || Object.values(now.s).some(x => x.u !== sess.get(x.id)?.u);
+    const now = gabung({ s: Object.fromEntries(sess), g: tomb }, out), ch = Object.keys(now.s).length !== sess.size || Object.values(now.s).some(x => x !== sess.get(x.id));
     sess = new Map(Object.entries(now.s)); tomb = now.g; sha = out.sha;
-    for (const [id, t] of u) if (!sess.has(id) || sess.get(id).u === t) dirty.delete(id); for (const id of hapus) gone.delete(id);
+    for (const [id, t] of u) if (!sess.has(id) || (sess.get(id).u === t && JSON.stringify(sess.get(id)) === JSON.stringify(out.s[id]))) dirty.delete(id); for (const id of hapus) gone.delete(id);
     keep(); cfg.last = Date.now(); write('invictus-cloud', cfg); syncState = 'ok'; syncErr = '';
     if (out.soal) { bankSha = out.bank; write('invictus-bank', { sha: bankSha, q: out.soal }); pakaiBank(out.soal); }
     if (ch || out.soal) segar();
@@ -80,6 +87,7 @@ async function connect() {
   if (web) {
     if (cfg.token) cloud();
     document.addEventListener('visibilitychange', () => document.hidden ? (dirty.size || gone.size) && cloud() : Date.now() - cfg.last > 15000 && cloud());
+    addEventListener('storage', e => { if (e.key === KEY && serap()) segar(); });
     addEventListener('online', () => cloud()); return showSync();
   }
   const slow = setTimeout(() => { if (syncState === 'wait') { syncState = 'err'; showSync(); } }, 10000);
@@ -91,8 +99,9 @@ async function connect() {
     live.onSnapshot(snap => {
       clearTimeout(slow); let ch = false; const seen = new Set();
       for (const d of snap.docs) {
-        seen.add(d.id); if (dirty.has(d.id) || gone.has(d.id)) continue;
+        seen.add(d.id); if (gone.has(d.id)) continue;
         const v = d.data(), o = sess.get(d.id); if (!v || !Array.isArray(v.ids) || !Array.isArray(v.ans)) continue;
+        if (dirty.has(d.id)) { const g = satukan(o, clone(v)); if (g !== o) { sess.set(d.id, g); ch = true; } continue; }
         if (!o || o.u !== v.u) { sess.set(d.id, clone(v)); ch = true; }
       }
       if (!snap.metadata.fromCache) {
@@ -138,11 +147,11 @@ const SIM = [
 function mulaiSim(x) {
   const { seen } = stats(), list = [];
   for (const [t, n] of Object.entries(x.mix)) {
-    if (t === 'kolom') for (let i = 0; i < n; i++) list.push(buat('aljabar', komparasi));
+    if (t === 'kolom') list.push(...buatSet(n, () => 'aljabar', list, komparasi));
     else if (t === 'bacaan') { const p = P(BANK.filter(q => q.p))?.p; if (p)  list.push(...BANK.filter(q => q.p === p).slice(0, n)); }
     else list.push(...ambil(t, n, seen));
   }
-  while (list.length < x.n) { const t = P(TOPIK_GEN); list.push(buat(t)); } // no question bank on this device yet
+  const t = TOPIK_GEN.filter(t => t in x.mix); list.push(...buatSet(Math.max(0, x.n - list.length), () => P(t), list)); // no question bank on this device yet
   mulai({ mode: 'simulasi', title: x.nama, sec: x.min * 60, rule: { b: x.b, s: x.s } }, list);
 }
 
@@ -296,7 +305,7 @@ ${Object.keys(per).length > 1 ? `<div class="bars">${Object.entries(per).map(([t
 let lastHash = null;
 function render(same) {
   const s = cur(), y = main.scrollTop, open = [...document.querySelectorAll('details')].map(d => d.open);
-  if (s && !s.done && s.sec && !sisaDetik(s)) { s.done = true; save(s); }
+  if (s && !s.done && s.sec && !sisaDetik(s)) { s.done = true; save(s, s.u + 1); } // not "now": an old copy must not look newer than the one you worked on
   main.innerHTML = (Object.hasOwn(V, page()) ? V[page()] : V.home)();
   document.body.classList.toggle('quiz', !!(s && !s.done));
   for (const a of document.querySelectorAll('[data-nav]')) (a.dataset.nav === page() || (page() === 'session' && a.dataset.nav === 'history')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -321,7 +330,7 @@ function promptUi() {
 function tanya(judul, isi, tombol, batal = 'Batal') { const d = $('#dlg'); d.innerHTML = `<div class="in"><h2>${judul}</h2>${isi}<div class="row">${tombol}<button class="ghost" data-act="tutup">${batal}</button></div></div>`; if (!d.open) d.showModal(); }
 
 const ACT = {
-  cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = Array.from({ length: 10 }, (_, i) => buat(t || TOPIK_GEN[i % TOPIK_GEN.length])); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
+  cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = buatSet(10, i => t || TOPIK_GEN[i % TOPIK_GEN.length]); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
   ulang() { mulai({ title: 'Ulangi yang salah' }, SH(stats().wrong.map(x => x.q)).slice(0, 20)); },
   ulangsesi() { const s = cur(); mulai({ title: 'Ulangi yang salah' }, s.ids.filter((id, i) => soal(s, id) && s.ans[i] !== soal(s, id).k).map(id => soal(s, id))); },
   buatdari({ t }) { F.kind = 'quiz'; F.topics = [t]; simpanF(); location.hash = 'prompt'; },
@@ -366,7 +375,7 @@ const ACT = {
   lanjut() { const s = cur(); if (s.ans[s.i] < 0) return; if (s.i < s.ids.length - 1) return pindah(s, s.i + 1); s.done = true; save(s); render(); if (web) nanti(1500); },
   daftar() { const s = cur(); tanya('Daftar soal', `<div class="nums">${s.ids.map((_, i) => `<button data-act="ke" data-i="${i}" class="${s.ans[i] >= 0 ? 'a' : ''}" aria-label="Soal ${i + 1}, ${s.ans[i] >= 0 ? 'terjawab' : 'belum dijawab'}"${i === s.i ? ' aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>`, '<button class="btn" data-act="selesai">Selesai</button>'); },
   selesai() { const e = cur().ans.filter(a => a < 0).length; tanya('Selesaikan simulasi?', `<p class="muted">${e ? `${e} soal belum dijawab` : 'Semua soal sudah dijawab'}</p>`, '<button class="btn" data-act="akhiri">Lihat hasil</button>'); },
-  akhiri() { $('#dlg').close(); const s = cur(); s.done = true; save(s); render(); if (web) nanti(1500); },
+  akhiri() { $('#dlg').close(); const s = cur(); s.done = s.fin = true; save(s); render(); if (web) nanti(1500); },
 };
 function pindah(s, i) { if (i < 0 || i >= s.ids.length) return; s.i = i; save(s); render(); $('#q')?.focus({ preventScroll: true }); }
 function hitung() { const { list, bad } = bacaBalasan(F.reply); $('#rst').textContent = !F.reply.trim() ? '' : `${list.length} soal siap${bad ? `, ${bad} dilewati karena jawabannya tidak cocok dengan opsi` : ''}`; }
@@ -391,7 +400,7 @@ document.addEventListener('submit', async e => {
   }
   if (e.target.id !== 'f') return;
   if (F.src === 'bank') return mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, ambil(t, n, stats().seen));
-  mulai({ title: `Soal otomatis, ${t ? TOPIK[t].toLowerCase() : 'campuran'}` }, Array.from({ length: n }, (_, i) => buat(t || TOPIK_GEN[i % TOPIK_GEN.length])));
+  mulai({ title: `Soal otomatis, ${t ? TOPIK[t].toLowerCase() : 'campuran'}` }, buatSet(n, i => t || TOPIK_GEN[i % TOPIK_GEN.length]));
 });
 document.addEventListener('keydown', e => {
   if (hentikan) { if (['Enter', 'Escape', ' '].includes(e.key)) { e.preventDefault(); hentikan(); } return; }
@@ -402,6 +411,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && s.mode !== 'simulasi' && !e.target.closest('button,a')) ACT.lanjut();
 });
 addEventListener('hashchange', () => render());
+setInterval(showSync, 6e4); // "Synced 5 min ago"
 setInterval(() => { const s = cur(); if (!s || s.done || !s.sec) return; const d = sisaDetik(s), t = $('#time'); if (!d) { $('#dlg').close(); return render(); } if (t) { t.textContent = mmss(d); t.classList.toggle('low', d < 60); } }, 1000);
 
 const akar = document.documentElement, asal = akar.dataset.theme; // the Claude app sets its own theme

@@ -60,7 +60,7 @@ const GEN = {
     () => { const d = P([10, 20, 30]), v = d * R(Math.ceil(40 / d), Math.floor(80 / d)), h = P([1, 2]), k = v * h / d * (v + d); return [`Bus berangkat dengan kecepatan ${v} km/jam. Mobil menyusul ${h} jam kemudian dengan ${v + d} km/jam lewat jalan yang sama. Pada jarak berapa km bus tersusul?`, ...num(k, [v * h, k + v, k - v, k + d, v * h / d * v]), `Selisih jarak ${v * h} km. Waktu menyusul ${v * h} : ${d} = ${N(v * h / d)} jam. Jarak ${v + d} × ${N(v * h / d)} = ${N(k)} km.`]; },
     () => { const [a, b, k] = P([[3, 6, 2], [6, 12, 4], [4, 12, 3], [10, 15, 6], [12, 6, 4], [20, 30, 12], [12, 24, 8], [15, 30, 10], [20, 5, 4], [9, 18, 6]]); return [`Tono menyelesaikan pekerjaan dalam ${a} jam, Rudi dalam ${b} jam. Jika bekerja bersama, pekerjaan selesai dalam … jam`, ...num(k, [(a + b) / 2, a + b, Math.abs(a - b), k + 1, k + 2]), `[[${a} × ${b}|${a} + ${b}]] = [[${a * b}|${a + b}]] = ${k} jam.`]; },
     () => { const p = SH([2, 3, 4, 5, 7, 8]).slice(0, 3), u = R(2, 30) * 5000, d = Math.abs(p[0] - p[2]), t = p[0] + p[1] + p[2]; return [`Uang Ayu : Bima : Citra = ${p.join(' : ')}. Selisih uang Ayu dan Citra ${RP(d * u)}. Jumlah uang mereka bertiga …`, ...num(t * u, [d * u * t, (t + 1) * u, (t - 1) * u, (t - 2) * u, p[1] * u], RP), `Selisih ${d} bagian = ${RP(d * u)}, satu bagian ${RP(u)}. Total ${t} bagian = ${RP(t * u)}.`]; },
-    () => { const n = R(4, 8), r = R(60, 85), g = R(1, 3), k = r + (n + 1) * g; return [`Rata-rata nilai ${n} ulangan adalah ${r}. Berapa nilai ulangan berikutnya agar rata-ratanya menjadi ${r + g}?`, ...num(k, [r + g, r + n * g, k + 1, k - 2, k + g]), `Total baru ${n + 1} × ${r + g} = ${(n + 1) * (r + g)}, total lama ${n} × ${r} = ${n * r}. Selisihnya ${k}.`]; },
+    () => { const n = R(4, 8), g = R(1, 3), r = R(60, Math.min(85, 90 - (n + 1) * g)), k = r + (n + 1) * g; return [`Rata-rata nilai ${n} ulangan adalah ${r}. Berapa nilai ulangan berikutnya agar rata-ratanya menjadi ${r + g}?`, ...num(k, [r + g, r + n * g, k + 1, k - 2, k + g]), `Total baru ${n + 1} × ${r + g} = ${(n + 1) * (r + g)}, total lama ${n} × ${r} = ${n * r}. Selisihnya ${k}.`]; },
     () => { const o = R(4, 12), h = R(3, 10), k0 = P([2, 3, 4]); const o2 = o * k0, h2 = h * k0; return [`Pekerjaan selesai oleh ${o2} orang dalam ${h} hari. Berapa orang dibutuhkan agar selesai dalam ${h2} hari?`, ...num(o, [o2 * k0, o2, o + 1, o + 2, o - 1]), `Perbandingan terbalik: ${o2} × ${h} = n × ${h2}, jadi n = ${o}.`]; },
   ],
   silogisme: [
@@ -80,7 +80,7 @@ const GEN = {
       return [`Enam orang duduk melingkar menghadap ke tengah meja. ${n[0]} berhadapan dengan ${n[3]}. ${n[1]} duduk di antara ${n[0]} dan ${n[2]}. ${n[4]} berhadapan dengan ${n[1]}.\nSiapa yang berhadapan dengan ${n[5]}?`, SH(n.slice(0, 5)), -1, `Urutan melingkar: ${n.join(', ')}. ${n[5]} berhadapan dengan ${n[2]}.`, n[2]]; },
   ],
   kecukupan: [
-    () => { const s = R(30, 60), d = R(2, 9); return [`Berapakah umur Rani?\n(1) Jumlah umur Rani dan Sari ${s} tahun\n(2) Umur Rani ${d} tahun lebih tua dari Sari`, CUKUP, 2, 'Dua bilangan yang tidak diketahui membutuhkan dua persamaan berbeda.']; },
+    () => { const d = R(2, 9), s = 2 * R(13, 26) + d; return [`Berapakah umur Rani?\n(1) Jumlah umur Rani dan Sari ${s} tahun\n(2) Umur Rani ${d} tahun lebih tua dari Sari`, CUKUP, 2, 'Dua bilangan yang tidak diketahui membutuhkan dua persamaan berbeda.']; },
     () => { const x = R(2, 9), a = R(2, 6), b = R(1, 9); return [`Berapakah nilai x?\n(1) ${a}x + ${b} = ${a * x + b}\n(2) x^{2} = ${x * x}`, CUKUP, 0, `(1) memberi x = ${x}. (2) memberi x = ${x} atau −${x}, jadi tidak pasti.`]; },
     () => { const x = R(2, 9), a = R(2, 6); return [`Berapakah nilai x?\n(1) x^{2} = ${x * x}\n(2) ${a}x = ${a * x}`, CUKUP, 1, `(2) memberi x = ${x}. (1) memberi dua kemungkinan.`]; },
     () => { const s = R(4, 15); return [`Berapakah luas sebuah persegi?\n(1) Keliling persegi ${4 * s} cm\n(2) Panjang sisinya ${s} cm`, CUKUP, 3, `Masing-masing langsung menentukan sisi ${s} cm, jadi luasnya ${s * s} cm^{2}.`]; },
@@ -108,4 +108,9 @@ const TOPIK_GEN = Object.keys(GEN);
 function buat(topic, f = P(GEN[topic])) {
   const r = f(), k = r[4] ? r[1].indexOf(r[4]) : r[2];
   return { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic, lv: 2, src: 'Soal otomatis', q: r[0], o: r[1], k, x: r[3] };
+}
+function buatSet(n, topik, ada = [], f) { // n questions that differ from each other and from those in ada
+  const teks = new Set(ada.map(q => q.q)), l = [];
+  for (let i = 0; i < n; i++) { let q, c = 0; do q = buat(topik(i), f); while (teks.has(q.q) && ++c < 100); teks.add(q.q); l.push(q); }
+  return l;
 }

@@ -1,9 +1,15 @@
 // Sync for the web app: one JSON file in the learner's own private GitHub repository, the same approach as Osteon and OrthoLens.
 const CLOUD_FILE = 'invictus-sync.json', BANK_FILE = 'invictus-bank.json';
-// a, b: {s: {id: session}, g: {id: time deleted}}. The newest version of a session wins, a deleted one stays deleted.
+// a, b: {s: {id: session}, g: {id: time deleted}}. A deleted session stays deleted. Of two copies the newest wins, but a mock test
+// finished by hand (fin) beats an open copy, and answers given to a practice quiz on either device are kept.
+function satukan(a, b) { // returns a itself when b adds nothing
+  const [v, w] = (!!b.fin - !!a.fin || b.u - a.u) > 0 ? [b, a] : [a, b];
+  if (v.mode !== 'latihan' || v.ans.length !== w.ans.length || !v.ans.some((x, i) => x < 0 && w.ans[i] >= 0)) return v;
+  return { ...v, ans: v.ans.map((x, i) => x < 0 ? w.ans[i] : x), i: Math.max(v.i, w.i), done: v.done || w.done };
+}
 function gabung(a, b) {
   const g = { ...a.g, ...b.g }, s = {};
-  for (const x of [a.s, b.s]) for (const [id, v] of Object.entries(x || {})) if (!Object.hasOwn(g, id) && v && Array.isArray(v.ids) && Array.isArray(v.ans) && (!s[id] || v.u > s[id].u)) s[id] = v;
+  for (const x of [a.s, b.s]) for (const [id, v] of Object.entries(x || {})) if (!Object.hasOwn(g, id) && v && Array.isArray(v.ids) && Array.isArray(v.ans)) s[id] = s[id] ? satukan(s[id], v) : v;
   return { s, g };
 }
 const b64 = s => { const u = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < u.length; i += 32768) r += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(r); };

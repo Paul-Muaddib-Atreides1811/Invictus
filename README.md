@@ -9,4 +9,4 @@ Lessons, practice and mock tests for the Indonesian academic aptitude test (Tes 
 - Answers stay on the device. Sync is optional and uses a separate private repository. Its token is stored in the browser without encryption, so it should open only that repository.
 - This repository holds only the app: no question bank, no course material, no personal data.
 
-Fonts: Hanken Grotesk and Marcellus (SIL Open Font License, `fonts/LICENSE.txt`). Interface follows the [unslop](https://github.com/heydamir/unslop) guide by Damir Sokolovsky (CC BY 4.0).
+Fonts: Hanken Grotesk and Marcellus (SIL Open Font License, `fonts/LICENSE.txt`). Icons: Lucide (ISC License, `icons/LICENSE.txt`). Interface follows the [unslop](https://github.com/heydamir/unslop) guide by Damir Sokolovsky (CC BY 4.0).

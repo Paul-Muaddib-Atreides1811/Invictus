@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['1.7', '28 Dec 2026', ['Answers from two tabs or two devices are now combined, none are lost', 'A finished mock test cannot be replaced by an old copy', 'Mock tests keep to their own topics before sync is set up', 'Automatic quizzes no longer repeat a question', 'AI replies with a missing text or two equal options are skipped']],
   ['1.6', '28 Dec 2026', ['Settings, sync messages and this log are in English']],
   ['1.5', '28 Dec 2026', ['The intro appears in the middle right away on iPad', 'Smoother intro, moved by the graphics chip']],
   ['1.4', '28 Dec 2026', ['Larger intro logo when the iPad is on its side', 'Settings page: appearance, intro and sync', 'Update log with a sync button at the bottom left on iPad and Mac', 'Update button when a new version is ready', 'The sync repository name is filled in for you']],
