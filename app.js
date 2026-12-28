@@ -413,18 +413,17 @@ function tema() {
 /* ---------- Opening ---------- */
 let hentikan = null;
 function intro() { // every time the app is opened, also with reduced motion: asked for by the owner. A tap ends it
-  hentikan?.(); const el = $('#intro'), cv = el.querySelector('canvas'), c = cv.getContext('2d'), gambar = siapkanIntro($('#word path').getAttribute('d'));
-  let t = 0, last = 0, W = 0, H = 0, tenang = 0, done = false;
-  const end = () => { if (done) return; done = true; hentikan = null; el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; }, 260); };
-  const frame = now => {
-    if (done) return; const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now;
-    const w = el.clientWidth, h = el.clientHeight, d = Math.min(3, devicePixelRatio || 1);
-    if (w !== W || h !== H) { W = w; H = h; cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); if (t < 1.5) { t = 0; tenang = now; } }
-    // an iPad opens the app upright and turns it a moment later: start once the size has settled
-    if (now - tenang > 350) t += dt;
-    gambar(c, W, H, t); if (t < INTRO_S) requestAnimationFrame(frame); else end();
+  hentikan?.(); const el = $('#intro'), vv = window.visualViewport; let done = false, W = 0, sejak = 0, jam = 0; const awal = performance.now();
+  if (!el.firstChild) el.innerHTML = lapisanIntro($('#word path').getAttribute('d'));
+  const end = () => { if (done) return; done = true; hentikan = null; clearTimeout(jam); el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; }, 260); };
+  // an iPad opens the app upright, turns it and may leave it zoomed for a moment: begin once size and zoom have settled
+  const siaga = now => {
+    if (done) return; const w = innerWidth + innerHeight * 1e4 + (vv?.scale || 1);
+    if (w !== W || (vv && Math.abs(vv.scale - 1) > .01)) { W = w; sejak = now; }
+    if (now - sejak < 200 && now - awal < 1500) return requestAnimationFrame(siaga);
+    el.className = 'main'; jam = setTimeout(end, INTRO_MS);
   };
-  hentikan = end; el.className = ''; el.hidden = false; el.onclick = end; requestAnimationFrame(frame);
+  hentikan = end; el.className = ''; el.hidden = false; el.onclick = end; requestAnimationFrame(siaga);
 }
 // A Home Screen app usually comes back from the background without loading again. That counts as opening it, but a short trip to copy a reply does not.
 let pergi = 0;
@@ -440,11 +439,12 @@ async function pasang() { // the install button exists only in the Claude app fo
   if (await d.install?.state() === 'available') { const b = $('#install'); b.hidden = false; b.onclick = () => d.install.request().then(r => { if (r === 'installed') b.hidden = true; }, () => {}); }
 }
 async function start(d) {
-  if (d?.F) Object.assign(F, d.F); tema(); if (F.intro) intro(); else $('#intro').hidden = true;
+  if (d?.F) Object.assign(F, d.F); tema();
   const b = read('invictus-bank', null); // the public site ships no bank: it comes from the private repository
   if (web) { if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
   else try { pakaiBank(await (await fetch('bank.json')).json()); } catch { /* automatic questions and prompts still work */ }
-  render(); connect(); pasang().catch(() => {});
+  render(); if (F.intro) intro(); else $('#intro').hidden = true;
+  connect(); pasang().catch(() => {});
   if (web) { const n = navigator.serviceWorker; if (n?.controller) n.addEventListener('controllerchange', () => { siap = true; showSync(); });
     n?.register('sw.js').then(r => sw = r).catch(() => {}); return; }
   sample = await window.claude?.use?.('sample') || null; promptUi();
