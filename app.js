@@ -47,7 +47,13 @@ function syncText() {
   if (syncErr) return syncErr;
   return syncState === 'ok' ? (busy ? 'Menyimpan…' : web ? `Tersinkron ${lalu(cfg.last)}` : 'Tersinkron di semua perangkat') : syncState === 'wait' ? 'Menghubungkan…' : 'Tersimpan di perangkat ini, belum tersinkron';
 }
-function showSync() { for (const e of document.querySelectorAll('.sync')) e.textContent = syncText(); }
+let siap = false, sw = null; // siap: a newer version is downloaded and waits for a reload
+function showSync() {
+  for (const e of document.querySelectorAll('.sync')) e.textContent = syncText();
+  for (const e of document.querySelectorAll('.ver')) e.textContent = siap ? 'Versi baru siap' : `Versi ${RILIS[0][0]}`;
+  for (const e of document.querySelectorAll('.baru')) e.hidden = !siap;
+  document.body.classList.toggle('busy', busy);
+}
 let timer = 0;
 function nanti(ms) { clearTimeout(timer); if (cfg.token) timer = setTimeout(() => cloud(), ms); showSync(); }
 async function cloud() {
@@ -67,7 +73,7 @@ async function cloud() {
   finally { busy = false; showSync(); }
   if (syncState === 'ok' && (dirty.size || gone.size)) nanti(20000);
 }
-const segar = () => { if (!['practice', 'prompt', 'sync'].includes(page()) && !$('#dlg').open) render(true); };
+const segar = () => { if (!['practice', 'prompt', 'settings'].includes(page()) && !$('#dlg').open) render(true); };
 const pakaiBank = a => { BANK = a; byId = {}; for (const q of a) byId[q.id] = q; };
 async function connect() {
   const c = window.claude;
@@ -143,7 +149,7 @@ function mulaiSim(x) {
 /* ---------- Prompt and AI replies ---------- */
 let sample = null, ctl = null, hasilPrompt = { text: '', rows: [] };
 // kept on the device: iOS often reloads the app while you are in the chat app
-const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', seed: 1, ...read('invictus-form', {}) };
+const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', seed: 1, theme: 'auto', intro: true, ...read('invictus-form', {}) };
 if (!['auto', ...LEVEL].includes(F.level)) F.level = 'auto';
 const SUM = 20;
 function promptBaru() {
@@ -200,7 +206,7 @@ const V = {
 <div class="acts">${open ? `<section class="panel"><h2>${esc(open.title)}</h2><p class="muted">${sisa} dari ${open.ids.length} soal belum dijawab. Bisa dilanjutkan dari perangkat mana pun</p><div class="row"><a class="btn" href="#session-${open.id}">Lanjutkan</a><button class="ghost" data-act="buang" data-id="${open.id}">Hapus sesi</button></div></section>`
       : `<section class="panel"><h2>${baru ? 'Mulai dengan 10 soal campuran' : `Latih ${TOPIK[lemah].toLowerCase()}`}</h2><p class="muted">${baru ? 'Hasilnya mengisi pilar dan menunjukkan topik yang perlu didahulukan' : 'Pilar ini paling sedikit terisi. Soal yang belum pernah muncul didahulukan'}</p><div class="row"><button class="btn" data-act="cepat" data-t="${baru ? '' : lemah}">Mulai 10 soal</button></div></section>`}
 <section class="panel"><h2>${wrong.length ? `${wrong.length} soal perlu diulang` : 'Belum ada soal yang perlu diulang'}</h2><p class="muted">${wrong.length ? 'Soal keluar dari daftar ini setelah dijawab benar' : 'Soal yang dijawab salah akan terkumpul di sini'}</p>${wrong.length ? '<div class="row"><button class="ghost" data-act="ulang">Ulangi yang salah</button><a class="ghost" href="#prompt">Buat prompt dari soal ini</a></div>' : ''}</section></div>
-<a class="small muted syncm" href="#sync"><span class="sync"></span></a></div>`;
+<a class="small muted syncm" href="#settings"><span class="sync"></span></a></div>`;
     grew = true; return html;
   },
   lessons() {
@@ -244,14 +250,18 @@ const V = {
     const l = [...sess.values()].filter(s => s.done).sort((a, b) => b.t - a.t);
     return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk membaca pembahasannya' : 'Belum ada sesi yang selesai'}</p></header>${l.length ? `<div class="list">${l.slice(0, 200).map(s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${tgl(s.t)}</span></span><span class="score">${r.b}/${r.n}</span>${ic('right')}</a>`; }).join('')}</div>` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
   },
-  sync() {
-    const head = '<header><h1>Sinkronisasi</h1><p class="muted sync" role="status"></p></header>';
-    if (!web) return `<div class="page narrow">${head}<p>Jawaban Anda tersimpan di akun Claude. Buka aplikasi dengan akun yang sama di setiap perangkat.</p></div>`;
-    const form = `<form id="c" class="form"><div><label class="lab" for="repo">Repositori privat</label><input id="repo" value="${esc(cfg.repo)}" placeholder="nama/Invictus-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
+  settings() {
+    const head = '<h2>Sinkronisasi</h2><p class="muted sync" role="status"></p>', page = isi => `<div class="page narrow"><header><h1>Settings</h1></header>
+<fieldset><legend>Tampilan</legend>${radio('theme', [['auto', 'Ikuti perangkat'], ['light', 'Terang'], ['dark', 'Gelap']], F.theme)}</fieldset>
+<label class="check"><input type="checkbox" name="intro" id="introon"${F.intro ? ' checked' : ''}><span><b>Putar intro</b><small class="muted">Setiap kali aplikasi dibuka. Ketuk layar untuk melewati</small></span></label>
+<section class="form setsec">${head}${isi}</section>
+<section class="stack"><h2 lang="en">Update log</h2><p class="muted ver"></p><div class="row"><button class="ghost" data-act="log">Lihat update log</button><button class="btn baru" data-act="muat" hidden>Perbarui</button></div></section></div>`;
+    if (!web) return page(`<p>Jawaban Anda tersimpan di akun Claude. Buka aplikasi dengan akun yang sama di setiap perangkat.</p><div class="row"><button class="btn" data-act="sync">Sinkronkan sekarang</button></div>`);
+    const form = `<form id="c" class="form"><div><label class="lab" for="repo">Repositori privat</label><input id="repo" value="${esc(cfg.repo || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/Invictus-data' : ''))}" placeholder="nama/Invictus-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
 <div><label class="lab" for="token">Token akses</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></div><div class="row"><button class="btn">Hubungkan</button><p class="small bad" id="cerr" role="alert"></p></div></form>`;
-    return `<div class="page narrow">${head}${cfg.token ? `<div class="row"><button class="btn" data-act="sync">Sinkronkan sekarang</button><button class="ghost" data-act="putus">Putuskan</button></div><p class="muted">Terhubung ke ${esc(cfg.repo)}. ${BANK.length ? `${BANK.length} soal di bank` : `${BANK_FILE} belum ada di dalamnya`}</p>`
+    return page(`${cfg.token ? `<div class="row"><button class="btn" data-act="sync">Sinkronkan sekarang</button><button class="ghost" data-act="putus">Putuskan</button></div><p class="muted">Terhubung ke ${esc(cfg.repo)}. ${BANK.length ? `${BANK.length} soal di bank` : `${BANK_FILE} belum ada di dalamnya`}</p>`
       : `<p>Jawaban dan bank soal disimpan di repositori GitHub privat milik Anda, seperti di Osteon dan OrthoLens. Lakukan ini sekali di tiap perangkat.</p>${form}
-<section class="lesson"><section><h2>Cara membuat token</h2><ul><li>Di GitHub, buka <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">token fine-grained baru</a> dan pilih tanggal berakhirnya.</li><li>Repository access: Only select repositories, lalu repositori data Invictus.</li><li>Permissions: Contents, Read and write.</li><li>Salin token dan tempel di sini pada tiap perangkat.</li></ul><p class="muted small">Token disimpan di browser ini tanpa perlindungan. Aplikasi lain di alamat web yang sama, atau orang yang memakai perangkat ini saat terbuka, bisa membacanya. Karena itu, batasi token ke satu repositori ini saja.</p></section></section>`}</div>`;
+<section class="lesson"><section><h2>Cara membuat token</h2><ul><li>Di GitHub, buka <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">token fine-grained baru</a> dan pilih tanggal berakhirnya.</li><li>Repository access: Only select repositories, lalu repositori data Invictus.</li><li>Permissions: Contents, Read and write.</li><li>Salin token dan tempel di sini pada tiap perangkat.</li></ul><p class="muted small">Token disimpan di browser ini tanpa perlindungan. Aplikasi lain di alamat web yang sama, atau orang yang memakai perangkat ini saat terbuka, bisa membacanya. Karena itu, batasi token ke satu repositori ini saja.</p></section></section>`}`);
   },
   session() { const s = cur(); return !s ? '<div class="page narrow"><header><h1>Sesi tidak ditemukan</h1><p class="muted">Sesi ini sudah dihapus atau belum sampai ke perangkat ini</p></header><div class="row"><a class="btn" href="#home">Ke Home</a></div></div>' : s.done ? hasil(s) : kuis(s); },
 };
@@ -329,7 +339,17 @@ const ACT = {
   variasi() { F.seed++; simpanF(); promptUi(); $('#cst').textContent = 'Jenis soal sudah diacak ulang'; },
   async tempel() { try { $('#reply').value = F.reply = (F.reply ? F.reply + '\n' : '') + await navigator.clipboard.readText(); simpanF(); hitung(); } catch { $('#reply').focus(); $('#rst').textContent = 'Tekan lama di kotak, lalu pilih Tempel'; } },
   pakai() { mulaiAI($('#reply').value); },
-  sync() { cloud(); },
+  sync() { // answers, and a look for a newer version
+    sw?.update().catch(() => {});
+    if (web) { if (cfg.token) return cloud(); $('#dlg').close(); location.hash = 'settings'; return; }
+    if (col) flush(); else if (syncState === 'err') { syncState = 'wait'; showSync(); connect(); }
+  },
+  log() {
+    const d = $('#dlg'); d.innerHTML = `<div class="in"><h2 lang="en">Update log</h2><div class="logs" tabindex="0">${RILIS.map(([v, t, l]) => `<section><h3>Versi ${v}<span class="muted small">${t}</span></h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
+<p class="muted small sync" role="status"></p><div class="row"><button class="btn baru" data-act="muat" hidden>Perbarui</button><button class="btn" data-act="sync"><svg class="i putar" aria-hidden="true"><use href="#i-sync"/></svg>Sinkronkan</button><button class="ghost" data-act="tutup">Tutup</button></div></div>`;
+    showSync(); if (!d.open) d.showModal();
+  },
+  muat() { location.reload(); },
   putus() { tanya('Putuskan perangkat ini?', '<p class="muted">Jawaban tetap ada di sini dan di repositori</p>', '<button class="btn" data-act="putusya">Putuskan</button>'); },
   putusya() { $('#dlg').close(); cfg = { repo: '', token: '', last: 0 }; clearTimeout(timer); write('invictus-cloud', cfg); syncErr = ''; sha = ''; keep(); render(); },
   sim({ id }) { const x = SIM.find(x => x.id === id); tanya(x.nama, `<p class="muted">${x.n} soal dalam ${x.min} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, `<button class="btn" data-act="simgo" data-id="${id}">Mulai simulasi</button>`); },
@@ -356,7 +376,7 @@ document.addEventListener('input', e => {
   const t = e.target; if (!t.name || !t.closest('#f, #p, #main')) return;
   if (t.name === 'topics') F.topics = [...document.querySelectorAll('[name=topics]:checked')].map(x => x.value);
   else F[t.name] = t.type === 'checkbox' ? t.checked : t.value;
-  simpanF();
+  simpanF(); if (t.name === 'theme') tema();
   if (t.name === 'src') formUi(); else if (t.name === 'reply') hitung(); else if (t.closest('#p')) { promptUi(); $('#cst').textContent = ''; }
 });
 document.addEventListener('submit', async e => {
@@ -367,7 +387,7 @@ document.addEventListener('submit', async e => {
     if (!c.token.startsWith('github_pat_')) return err.textContent = 'Pakai token fine-grained. Awalannya github_pat_';
     err.textContent = '';
     try { await cekRepo(c); } catch (x) { return err.textContent = x.message; }
-    cfg = c; sha = ''; bankSha = ''; write('invictus-cloud', cfg); syncState = 'wait'; render(); await cloud(); return page() === 'sync' && render();
+    cfg = c; sha = ''; bankSha = ''; write('invictus-cloud', cfg); syncState = 'wait'; render(); await cloud(); return page() === 'settings' && render();
   }
   if (e.target.id !== 'f') return;
   if (F.src === 'bank') return mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, ambil(t, n, stats().seen));
@@ -384,23 +404,31 @@ document.addEventListener('keydown', e => {
 addEventListener('hashchange', () => render());
 setInterval(() => { const s = cur(); if (!s || s.done || !s.sec) return; const d = sisaDetik(s), t = $('#time'); if (!d) { $('#dlg').close(); return render(); } if (t) { t.textContent = mmss(d); t.classList.toggle('low', d < 60); } }, 1000);
 
+const akar = document.documentElement, asal = akar.dataset.theme; // the Claude app sets its own theme
+function tema() {
+  const v = F.theme === 'auto' ? asal : F.theme; if (v) akar.dataset.theme = v; else delete akar.dataset.theme;
+  document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => m.content = ['#f3eee4', '#101114'][v ? +(v === 'dark') : i]);
+}
+
 /* ---------- Opening ---------- */
 let hentikan = null;
 function intro() { // every time the app is opened, also with reduced motion: asked for by the owner. A tap ends it
   hentikan?.(); const el = $('#intro'), cv = el.querySelector('canvas'), c = cv.getContext('2d'), gambar = siapkanIntro($('#word path').getAttribute('d'));
-  let t = 0, last = 0, W = 0, H = 0, done = false;
+  let t = 0, last = 0, W = 0, H = 0, tenang = 0, done = false;
   const end = () => { if (done) return; done = true; hentikan = null; el.classList.add('out'); setTimeout(() => { if (!hentikan) el.hidden = true; }, 260); };
   const frame = now => {
-    if (done) return; t += Math.min(.05, last ? (now - last) / 1000 : 0); last = now;
+    if (done) return; const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now;
     const w = el.clientWidth, h = el.clientHeight, d = Math.min(3, devicePixelRatio || 1);
-    if (w !== W || h !== H) { W = w; H = h; cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); }
+    if (w !== W || h !== H) { W = w; H = h; cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); if (t < 1.5) { t = 0; tenang = now; } }
+    // an iPad opens the app upright and turns it a moment later: start once the size has settled
+    if (now - tenang > 350) t += dt;
     gambar(c, W, H, t); if (t < INTRO_S) requestAnimationFrame(frame); else end();
   };
   hentikan = end; el.className = ''; el.hidden = false; el.onclick = end; requestAnimationFrame(frame);
 }
 // A Home Screen app usually comes back from the background without loading again. That counts as opening it, but a short trip to copy a reply does not.
 let pergi = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) pergi = Date.now(); else if (pergi && Date.now() - pergi > 3e5 && !document.body.classList.contains('quiz')) intro(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pergi = Date.now(); else if (pergi && Date.now() - pergi > 3e5 && F.intro && !document.body.classList.contains('quiz')) intro(); });
 
 async function pasang() { // the install button exists only in the Claude app for Mac
   const d = await window.claude?.use?.('desktop'); if (!d) return;
@@ -412,12 +440,13 @@ async function pasang() { // the install button exists only in the Claude app fo
   if (await d.install?.state() === 'available') { const b = $('#install'); b.hidden = false; b.onclick = () => d.install.request().then(r => { if (r === 'installed') b.hidden = true; }, () => {}); }
 }
 async function start(d) {
-  if (d?.F) Object.assign(F, d.F); intro();
+  if (d?.F) Object.assign(F, d.F); tema(); if (F.intro) intro(); else $('#intro').hidden = true;
   const b = read('invictus-bank', null); // the public site ships no bank: it comes from the private repository
   if (web) { if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
   else try { pakaiBank(await (await fetch('bank.json')).json()); } catch { /* automatic questions and prompts still work */ }
   render(); connect(); pasang().catch(() => {});
-  if (web) { navigator.serviceWorker?.register('sw.js').catch(() => {}); return; }
+  if (web) { const n = navigator.serviceWorker; if (n?.controller) n.addEventListener('controllerchange', () => { siap = true; showSync(); });
+    n?.register('sw.js').then(r => sw = r).catch(() => {}); return; }
   sample = await window.claude?.use?.('sample') || null; promptUi();
 }
 window.claude?.hot?.snapshot(() => ({ F }));

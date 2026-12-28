@@ -9,7 +9,7 @@ function siapkanIntro(word) {
   const BUMI = '#0c1011', EMAS = [185, 154, 98], TUA = [134, 104, 60], TERANG = [246, 230, 172], TAU = Math.PI * 2, BWH = Math.PI / 2;
   return (c, W, H, t) => {
     c.globalAlpha = 1; c.fillStyle = BUMI; c.fillRect(0, 0, W, H);
-    const s = Math.min(W * .183, H * .1) / 388, z = 1 + 1.1 * (1 - k(t, 0, 1.7)) ** 2, cy = H * (.5 - .05 * io(k(t, .6, 1.8)));
+    const s = Math.min(W * .183, H * .135) / 388, z = 1 + 1.1 * (1 - k(t, 0, 1.7)) ** 2, cy = H / 2 - 125 * s; // fixed: logo and name together sit in the middle
     const buka = Math.PI * (1 - io(k(t, .3, 1.12))), warna = io(k(t, 2.05, 2.5)); // half angle still open at the top; bronze turning to flat gold
     c.save(); c.translate(W / 2, cy); c.scale(s * z, s * z);
     // light: free where the ring is still open, always inside it

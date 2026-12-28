@@ -31,7 +31,7 @@ button{cursor:pointer;touch-action:manipulation}
 .page{max-width:1040px;margin:0 auto;display:grid;gap:32px}
 .page>header{display:grid;gap:6px}
 .narrow>*{max-width:720px}
-#nav{grid-row:2;display:grid;grid-template-columns:repeat(5,1fr);background:var(--side);border-top:1px solid var(--line);padding:4px var(--sr) max(4px,var(--sb)) var(--sl)}
+#nav{grid-row:2;display:grid;grid-template-columns:repeat(6,1fr);background:var(--side);border-top:1px solid var(--line);padding:4px var(--sr) max(4px,var(--sb)) var(--sl)}
 #nav .brand,#nav .foot{display:none}
 #nav>a[data-nav]{display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:48px;font-size:13px;line-height:1.2;color:var(--mut)}
 #nav>a[aria-current]{color:var(--ink);font-weight:500}
@@ -47,6 +47,8 @@ body.quiz #nav{display:none}
   #nav>a[data-nav]:hover{color:var(--ink)}
   #nav>a[aria-current]{background:var(--raise)}
   #nav .foot{display:grid;gap:12px;margin-top:auto;padding:0 10px;font-size:13px;line-height:1.4;color:var(--faint)}
+  .log{display:flex;align-items:center;gap:8px}
+  .log [data-act=log]{flex:1;display:grid;padding:4px 0;min-height:44px;align-content:center;background:none;border:0;text-align:left;color:var(--mut)}.log [data-act=log]:hover{color:var(--ink)}.log b{font-weight:500;font-size:14px;color:var(--ink)}
   body.quiz #app{grid-template-columns:minmax(0,1fr)}body.quiz #main{grid-column:1}
   h1{font-size:36px}
 }
@@ -185,6 +187,12 @@ summary .i{margin-top:2px}summary .t{flex:1;display:-webkit-box;-webkit-line-cla
 details[open] summary .t{-webkit-line-clamp:unset}
 details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 .wrap{white-space:pre-line}
+
+/* update log */
+.logs{display:grid;gap:20px;max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain}
+.logs h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}.logs ul{padding-left:20px;display:grid;gap:4px}.logs li::marker{color:var(--acc)}
+.setsec{gap:16px}
+.busy .putar{animation:putar 900ms linear infinite}@keyframes putar{to{transform:rotate(1turn)}}
 
 #intro{position:fixed;inset:0;z-index:10;background:#0c1011;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:opacity 240ms var(--ease)}
 #intro canvas{display:block;width:100%;height:100%}
