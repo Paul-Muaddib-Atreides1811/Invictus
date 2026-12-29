@@ -14,20 +14,57 @@ const fmt = {}, tgl = (t, l = 'id-ID') => (fmt[l] ||= new Intl.DateTimeFormat(l,
 /* ---------- Data. Satu dokumen per sesi latihan; semua statistik dihitung dari situ. ---------- */
 let BANK = [], byId = {}, sess = new Map(), dirty = new Set(), gone = new Set(), tomb = {}, sha = '', bankSha = '';
 let col = null, syncState = 'wait', syncErr = '', busy = false, full = false;
-const KEY = 'invictus1', web = /(^|\.)github\.io$|^localhost$/.test(location.hostname); // no Claude platform there: sync goes through cloud.js
+let KEY = 'invictus1'; const web = /(^|\.)github\.io$|^localhost$/.test(location.hostname); // no Claude platform there: sync goes through cloud.js
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const peta = l => Object.fromEntries((l || []).filter(Boolean).map(s => [s.id, s]));
-{ const j = read(KEY, {}), now = gabung({ s: peta(j.s), g: j.t }, {}); sess = new Map(Object.entries(now.s)); tomb = now.g; dirty = new Set(j.d); gone = new Set(j.g); sha = j.h || ''; }
+function terima(j) { // take in stored sessions, deletions and what still has to be sent
+  const now = gabung({ s: Object.fromEntries(sess), g: tomb }, { s: peta(j.s), g: j.t }); sess = new Map(Object.entries(now.s)); tomb = now.g;
+  for (const id of j.d || []) dirty.add(id); for (const id of j.g || []) gone.add(id);
+}
+if (!web) terima(read(KEY, {})); // the web app loads in bukaGudang
 let cfg = read('invictus-cloud', { repo: '', token: '', last: 0 });
 // Another tab may have saved since: take its sessions in before writing, or they would be lost. The Claude version syncs tabs itself.
 function serap() {
-  if (!web) return false; const j = read(KEY, {}), now = gabung({ s: Object.fromEntries(sess), g: tomb }, { s: peta(j.s), g: j.t }); let ch = false;
+  if (!web) return false; const j = read(KEY, {}); let ch = false;
   for (const id of j.g || []) if (!Object.hasOwn(tomb, id)) gone.add(id);
-  for (const [id, s] of Object.entries(now.s)) if (s !== sess.get(id)) { ch = true; if (j.d?.includes(id)) dirty.add(id); }
-  ch ||= Object.keys(now.s).length !== sess.size; sess = new Map(Object.entries(now.s)); tomb = now.g; return ch;
+  for (const id in j.t) if (!Object.hasOwn(tomb, id)) { tomb[id] = j.t[id]; ch = sess.delete(id) || ch; }
+  for (const v of j.s || []) { if (!sahSesi(v, v?.id) || Object.hasOwn(tomb, v.id)) continue;
+    const o = sess.get(v.id), s = o ? satukan(o, v) : v; if (s !== o) { sess.set(v.id, s); ch = true; if (j.d?.includes(v.id)) dirty.add(v.id); } }
+  return ch;
 }
-const keep = () => { serap(); full = !write(KEY, { s: [...sess.values()], d: [...dirty], g: [...gone], t: tomb, h: sha }); };
+/* The web app keeps the full history in IndexedDB (simpan.js). localStorage gets the sessions of the last 24 hours and any that IndexedDB
+   does not have yet: it saves at once, also when the app is closed right after a tap, and it tells other tabs. Without IndexedDB it keeps all, as before 2.2. */
+let gudang = false, macet = false; const aman = new WeakMap(), bersih = new Set(); // aman: session -> the version stored in IndexedDB; bersih: deletions done there
+const panas = s => !gudang || Date.now() - s.u < 864e5 || (dirty.has(s.id) && aman.get(s) !== s.u);
+const keep = () => { serap(); full = !write(KEY, { s: [...sess.values()].filter(panas), d: [...dirty], g: [...gone], t: tomb, h: sha }) && (!gudang || macet); simpan(); };
+async function tulis() {
+  const l = [...sess.values()].filter(s => aman.get(s) !== s.u), u = l.map(s => s.u), h = Object.keys(tomb).filter(id => !bersih.has(id));
+  await Gudang.tulis(l, h, { sha, g: tomb, d: [...dirty], h: [...gone] }); l.forEach((s, i) => aman.set(s, u[i])); for (const id of h) bersih.add(id);
+}
+let antre = Promise.resolve(), tunggu = false; // one write at a time; changes made meanwhile go together in the next one
+function simpan() {
+  if (!gudang || tunggu) return; tunggu = true;
+  antre = antre.then(() => { tunggu = false; return tulis(); }).then(() => { macet = false; }, e => { macet = true; console.error(e); });
+}
+const batas = p => Promise.race([p, new Promise((_, no) => setTimeout(no, 5000, Error('IndexedDB does not answer')))]);
+async function bukaGudang() {
+  let lama = null; try { lama = localStorage.getItem('invictus1'); } catch { /* no storage at all */ }
+  const isi = read('invictus1', {}), baru = read('invictus2', {});
+  try {
+    const d = await batas(Gudang.baca()), ada = new Set(d.sesi.map(s => s.id)), dari = new Set(d.sesi);
+    const ambilAlih = lama && lama !== d.lama; if (ambilAlih) terima(isi); // first start of 2.2, or an older version ran here since
+    terima(baru); // these two first: of equal copies the first one stays, and an earlier move may have failed its check
+    terima({ s: d.sesi, t: d.sync.g, d: d.sync.d, g: d.sync.h }); sha = d.sync.sha || '';
+    for (const s of sess.values()) if (dari.has(s)) aman.set(s, s.u); for (const id in tomb) if (!ada.has(id)) bersih.add(id);
+    await batas(tulis());
+    if (ambilAlih) { // compare every session with what was really stored before relying on it. invictus1 itself is never changed
+      const cek = new Map((await batas(Gudang.baca())).sesi.map(s => [s.id, JSON.stringify(s)])); for (const s of sess.values()) if (cek.get(s.id) !== JSON.stringify(s)) throw Error('IndexedDB did not store ' + s.id);
+      await batas(Gudang.tandai(lama));
+    }
+    gudang = true; KEY = 'invictus2';
+  } catch (e) { console.error(e); terima(baru); terima(isi); sha = isi.h || ''; }
+}
 // u: when it was last changed. It always grows, or an answer would lose against a copy saved by a device whose clock runs ahead.
 function save(s, u = Date.now()) { s.u = Math.max(u, (s.u || 0) + 1); sess.set(s.id, s); dirty.add(s.id); keep(); flush(); }
 function drop(id) { sess.delete(id); dirty.delete(id); gone.add(id); tomb[id] = Date.now(); keep(); flush(); }
@@ -465,7 +502,7 @@ async function pasang() { // the install button exists only in the Claude app fo
 async function start(d) {
   if (d?.F) Object.assign(F, d.F); tema();
   const b = read('invictus-bank', null); // the public site ships no bank: it comes from the private repository
-  if (web) { if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
+  if (web) { await bukaGudang(); if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
   else try { pakaiBank(await (await fetch('bank.json')).json()); } catch { /* automatic questions and prompts still work */ }
   render(); if (F.intro) intro(); else $('#intro').hidden = true;
   connect(); pasang().catch(() => {});
