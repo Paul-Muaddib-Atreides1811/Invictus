@@ -82,9 +82,11 @@ function susunPrompt(o, d) { // d: {m, wrong: [{q, a}], recent: [text], sample: 
   S.push(`# Aturan\n${aturan.map(x => '- ' + x).join('\n')}`);
   if (ulang.length) S.push(`# Sudah pernah dipakai, jangan diulang atau hanya diubah sedikit\n${ulang.map(x => '- ' + potong(x, 90)).join('\n')}`);
   S.push(`# Periksa sebelum menjawab (tanpa ditampilkan)\nUntuk tiap soal: 1. kerjakan dari teksnya saja, tanpa melihat kunci yang Anda rencanakan. 2. Pastikan dengan cara kedua: substitusi, menghitung kasus, atau metode lain. 3. Coba pertahankan tiap opsi salah. Jika kedua hasil berbeda, atau ada opsi salah yang bisa dipertahankan, buang soal itu dan tulis soal lain untuk baris tersebut.`);
-  S.push(`# Keluaran\nHanya satu array JSON dalam satu blok kode, tanpa teks sebelum atau sesudahnya. Tiap butir:\n{"topik": "${tops.join('" atau "')}", "jenis": "jenis dari kisi-kisi", ${tops.includes('bacaan') || tops.includes('analitik') ? '"bacaan": "teks atau situasi bersama, hilangkan jika tidak ada", ' : ''}"soal": "…", "opsi": ["…", "…", "…", "…", "…"], "pembahasan": "…", "jawaban": "…"}
+  S.push(`# Keluaran\nHanya satu array JSON dalam satu blok kode, tanpa teks sebelum atau sesudahnya. Tiap butir:\n{"topik": "${tops.join('" atau "')}", "jenis": "jenis dari kisi-kisi", "tingkat": "mudah, sedang, atau sulit", ${tops.includes('bacaan') || tops.includes('analitik') ? '"bacaan": "teks atau situasi bersama, hilangkan jika tidak ada", ' : ''}"soal": "…", "opsi": ["…", "…", "…", "…", "…"], "pembahasan": "…", "cek": "…", "jawaban": "…"}
 - Lima opsi berbeda${fixed.includes('KOLOM') ? ' (empat untuk perbandingan kolom)' : ''}, tanpa huruf A sampai E. "jawaban" adalah salinan persis dari opsi yang benar. Aplikasi mengacak urutan opsi, jadi jangan menyebut opsi dengan hurufnya.
-- "pembahasan": paling banyak 60 kata. Cara tercepat saat ujian lebih dulu, lalu alasan opsi salah yang paling menjebak itu keliru.
+- "pembahasan": paling banyak 90 kata, tiga baris dipisah \\n. "Langkah: " urutan penalaran sampai jawabannya, tiap hitungan ditulis utuh seperti 14 × 6 = 84. "Cara cepat: " jalan pintas saat ujian. "Jebakan: " mengapa opsi salah yang paling menarik itu keliru.
+- "cek": untuk soal hitungan, satu ekspresi yang hanya berisi angka dan + − × : ( ) dan menghasilkan jawabannya, misalnya "240 × 85%". Selain itu "".
+- Aplikasi menghitung ulang jawaban, hitungan di pembahasan, dan kesamaan nilai antaropsi. Soal yang tidak cocok ditolak. Tulis syarat sebagai persamaan jika wajar, misalnya "Jika 3x + 5 = 26, maka nilai x adalah …".
 - Pangkat x^{2}, indeks K_{1}, pecahan [[3|4]], ganti baris \\n. Tanpa LaTeX, Markdown, HTML, atau gambar.${contoh.length ? `\nContoh format dan tingkat (jangan menyalin isinya):\n${contoh.join('\n')}` : ''}${n > 20 ? `\n- Kirim 15 soal per balasan, tiap balasan berupa array JSON yang lengkap. Lalu tunggu. Saat saya menulis "lanjut", kirim baris berikutnya sampai ke-${n} soal selesai.` : ''}`);
   return { text: S.join('\n\n'), rows };
 }
@@ -103,19 +105,24 @@ function objek(s) {
   return st.length ? out.concat(objek(s.slice(st[0] + 1))) : out;
 }
 const angka = x => /^[−-]?\d+(\.\d{3})*(,\d+)?%?$/.test(x) ? parseFloat(x.replace('−', '-').replace(/\./g, '').replace(',', '.')) : NaN;
-function bacaBalasan(text) { // outside data: only complete, consistent questions are used
-  const s = (x, n) => typeof x === 'string' && x.trim() && x.length < n, seen = new Set(), list = []; let bad = 0, p = '';
-  for (const r of objek(text)) {
-    if (!('soal' in r)) continue;
+// outside data: only complete questions without a known error are used. list: ready, tunda: waiting for the learner's own check, tolak: [text, reasons]
+function bacaBalasan(text, setuju = []) {
+  const s = (x, n) => typeof x === 'string' && x.trim() && x.length < n, seen = new Set(), list = [], tunda = [], tolak = [], isi = objek(text).filter(r => 'soal' in r); let p = '';
+  for (const r of isi) {
+    const no = sebab => tolak.push({ q: s(r.soal, 4000) ? r.soal.trim() : 'Soal tanpa teks', sebab: [sebab] });
     const sama = s(r.bacaan, 8000) && r.bacaan.trim().toLowerCase() === 'sama'; if (s(r.bacaan, 8000) && !sama) p = r.bacaan.trim();
-    if (sama && !p) { bad++; continue; } // its text is in a reply that was not pasted
+    if (sama && !p) { no('bacaannya tidak ikut ditempel'); continue; }
     const topik = String(r.topik).trim().toLowerCase(); // AIs sometimes write "Aljabar"
-    if (!s(r.soal, 4000) || !Array.isArray(r.opsi) || !Object.hasOwn(TOPIK, topik)) { bad++; continue; }
+    if (!s(r.soal, 4000)) { no('teks soal kosong'); continue; }
+    if (!Object.hasOwn(TOPIK, topik)) { no('topiknya tidak dikenal'); continue; }
+    if (!Array.isArray(r.opsi) || r.opsi.length > 5 || r.opsi.some(x => String(x).length > 600)) { no('opsi tidak lengkap'); continue; }
     let o = r.opsi.map(x => String(x).trim()); const key = String(r.jawaban).trim(), tetap = o.join() === KOLOM.join() || o.join() === CUKUP.join();
-    if (!(o.length === 5 || (tetap && o.length === 4)) || o.some(x => !x || x.length > 600) || new Set(o.map(x => isNaN(angka(x)) ? x : angka(x) + x.slice(-1).replace(/[^%]/, ''))).size !== o.length || !o.includes(key)) { bad++; continue; }
+    if (!o.includes(key)) { no('jawaban tidak ada di antara opsi'); continue; }
     if (seen.has(r.soal + (r.bacaan ? p : ''))) continue; seen.add(r.soal + (r.bacaan ? p : ''));
     if (!tetap) o = o.every(x => !isNaN(angka(x))) ? o.sort((a, b) => angka(a) - angka(b)) : SH(o);
-    list.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic: topik, lv: 2, src: 'AI', q: r.soal.trim(), o, k: o.indexOf(key), x: s(r.pembahasan, 4000) ? r.pembahasan.trim() : '', ...(s(r.jenis, 200) ? { j: r.jenis.trim() } : {}), ...(s(r.bacaan, 8000) && p ? { p } : {}) });
+    const q = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), topic: topik, lv: LEVEL.indexOf(String(r.tingkat).trim().toLowerCase()) + 1 || 2, src: 'AI', q: r.soal.trim(), o, k: o.indexOf(key), x: s(r.pembahasan, 4000) ? r.pembahasan.trim() : '', ...(s(r.jenis, 200) ? { j: r.jenis.trim() } : {}), ...(s(r.bacaan, 8000) && p ? { p } : {}) };
+    const c = periksa(s(r.cek, 300) ? { ...q, cek: r.cek } : q);
+    if (c.st === 'tolak') tolak.push({ q: q.q, sebab: c.sebab }); else if (c.st !== 'tunggu') list.push({ ...q, st: c.st }); else if (setuju.includes(q.q)) list.push({ ...q, st: 'manual' }); else tunda.push({ q, sebab: c.sebab });
   }
-  return { list, bad };
+  return { list, tunda, tolak, bad: tolak.length, rusak: Math.max(0, (text.match(/"soal"\s*:/g) || []).length - isi.length) };
 }

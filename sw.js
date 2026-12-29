@@ -1,5 +1,5 @@
 // Offline copy of the app. A new version downloads as one complete set, then replaces the old one; the open page keeps running on what it loaded.
-const CACHE = 'invictus-407c66ff0f', FILES = ["./","style.css","gen.js","materi.js","prompt.js","cloud.js","simpan.js","app.js","manifest.webmanifest","intro.js","log.js","fonts/LICENSE.txt","fonts/hanken-grotesk-latin-wght-normal.woff2","fonts/marcellus-latin-400-normal.woff2","icons/LICENSE.txt","icons/apple-touch-icon.png","icons/icon192.png","icons/icon512.png","icons/maskable512.png"];
+const CACHE = 'invictus-b311cd3b1e', FILES = ["./","style.css","gen.js","materi.js","prompt.js","periksa.js","cloud.js","simpan.js","app.js","manifest.webmanifest","intro.js","log.js","fonts/LICENSE.txt","fonts/hanken-grotesk-latin-wght-normal.woff2","fonts/marcellus-latin-400-normal.woff2","icons/LICENSE.txt","icons/apple-touch-icon.png","icons/icon192.png","icons/icon512.png","icons/maskable512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('invictus-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -127,7 +127,9 @@ const segar = async () => { await layar; if (page() === 'session' && !cur()) $('
 // a question from the bank file or an AI reply that cannot be shown counts as missing
 const sahSoal = q => !!q && typeof q.id === 'string' && Object.hasOwn(TOPIK, q.topic) && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length <= HURUF.length && q.o[q.k] !== undefined && (!q.t || (Array.isArray(q.t) && q.t.every(Array.isArray)));
 let cacat = 0; // questions left out of the bank
-const pakaiBank = a => { BANK = a.filter(sahSoal); cacat = a.length - BANK.length; byId = {}; for (const q of BANK) byId[q.id] = q; };
+// a question with a fault is not asked any more, but saved sessions that used it still open
+const pakaiBank = a => { const l = a.filter(sahSoal); byId = {}; for (const q of l) byId[q.id] = q; BANK = l.filter(q => !bentuk(q).length); cacat = a.length - BANK.length; };
+const STATUS = { ok: 'jawaban terverifikasi', ai: 'jawaban belum terverifikasi', manual: 'sudah Anda periksa' }, sumber = q => esc(q.src) + (Object.hasOwn(STATUS, q.st) ? ', ' + STATUS[q.st] : '');
 async function connect() {
   const c = window.claude;
   if (web) {
@@ -206,8 +208,8 @@ function mulaiSim(x) {
 /* ---------- Prompt and AI replies ---------- */
 let sample = null, ctl = null, hasilPrompt = { text: '', rows: [] };
 // kept on the device: iOS often reloads the app while you are in the chat app
-const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', seed: 1, theme: 'auto', intro: true, ...read('invictus-form', {}) };
-if (!['auto', ...LEVEL].includes(F.level)) F.level = 'auto';
+const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', setuju: [], seed: 1, theme: 'auto', intro: true, ...read('invictus-form', {}) };
+if (!['auto', ...LEVEL].includes(F.level)) F.level = 'auto'; if (!Array.isArray(F.setuju)) F.setuju = [];
 const SUM = 20;
 function promptBaru() {
   const st = stats(), x = SIM.find(x => x.id === F.kind);
@@ -217,10 +219,10 @@ function promptBaru() {
 }
 const contohGen = {}, plain = s => String(s).replace(/\[\[(.+?)\|(.+?)\]\]/g, '$1/$2').replace(/[\^_]\{(.+?)\}/g, '^$1');
 function mulaiAI(text) {
-  const { list, bad } = bacaBalasan(text), x = SIM.find(x => x.id === F.kind), st = $('#rst');
-  if (!list.length) { if (st) st.textContent = bad ? `${bad} soal ditemukan, tetapi tidak ada yang punya lima opsi berbeda dengan jawaban yang cocok. Minta AI mengikuti format keluaran` : 'Tidak ada soal yang ditemukan. Salin seluruh balasan, termasuk blok kodenya'; return; }
+  const { list } = bacaBalasan(text, F.setuju), x = SIM.find(x => x.id === F.kind), st = $('#rst');
+  if (!list.length) { if (st) hitung('Tidak ada soal yang ditemukan. Salin seluruh balasan, termasuk blok kodenya'); return; }
   const tops = [...new Set(list.map(q => q.topic))], nama = x ? `${x.nama}, AI` : `Kuis AI, ${tops.length > 2 ? 'campuran' : tops.map(t => TOPIK[t].toLowerCase()).join(' dan ')}`;
-  F.reply = ''; F.seed++; simpanF();
+  F.reply = ''; F.setuju = []; F.seed++; simpanF();
   const h = location.hash, di = page() === 'prompt';
   mulai({ title: nama, ...(x ? { mode: 'simulasi', sec: Math.round(x.min * 60 * list.length / x.n), rule: { b: x.b, s: x.s } } : {}) }, list);
   if (!di) location.hash = h; // moved to another page meanwhile: it waits on Home
@@ -232,7 +234,9 @@ async function tanyaClaude() {
   ctl = new AbortController(); promptUi(); say('Claude sedang menyusun soal…');
   try {
     const { text } = await sample(hasilPrompt.text, { signal: ctl.signal, cache: false, modelTier: 'complex', onText: ({ text }) => say(`Menulis soal ${Math.min(n, (text.match(/"soal"\s*:/g) || []).length || 1)} dari ${n}`) });
-    ctl = null; say(''); mulaiAI(text);
+    ctl = null; say(''); const c = bacaBalasan(text);
+    if (c.list.length && !c.tunda.length && !c.bad && !c.rusak) mulaiAI(text);
+    else { F.reply = text; F.setuju = []; simpanF(); if (page() === 'prompt') { $('#reply').value = text; hitung('Balasan Claude tidak berisi soal. Coba lagi'); $('#rst').scrollIntoView({ block: 'center' }); } } // something was refused or needs a look: show it first
   } catch (e) { say(e?.code === 'cancelled' ? '' : GALAT[e?.code] || 'Claude tidak dapat dihubungi. Coba lagi sebentar lagi'); }
   ctl = null; promptUi();
 }
@@ -301,7 +305,7 @@ const V = {
 <p class="small muted" id="cst" role="status"></p></section>
 <section class="panel" id="here"${sample ? '' : ' hidden'}><h2>Atau langsung dibuat Claude di sini</h2><p class="small muted">Memakai kuota Claude Anda. Paling banyak ${SUM} soal</p><div class="row"><button class="ghost" id="ask" data-act="tanya">Buat dengan Claude</button><button class="ghost" id="stop" data-act="stop" hidden>Hentikan</button></div><p class="small muted" id="ast" role="status"></p></section>
 <section class="panel"><h2>2. Tempel balasan</h2><label class="vh" for="reply">Balasan dari AI</label><textarea id="reply" name="reply" placeholder="Tempel seluruh balasan. Beberapa balasan boleh ditempel berurutan">${esc(F.reply)}</textarea>
-<div class="row"><button class="btn" data-act="pakai">Mulai kuis</button>${navigator.clipboard?.readText ? '<button class="ghost" data-act="tempel">Tempel</button>' : ''}</div><p class="small muted" id="rst" role="status"></p></section></div></div></div>`;
+<div class="row"><button class="btn" data-act="pakai">Mulai kuis</button>${navigator.clipboard?.readText ? '<button class="ghost" data-act="tempel">Tempel</button>' : ''}</div><p class="small muted" id="rst" role="status"></p><div id="cek"></div></section></div></div></div>`;
   },
   history() {
     const l = [...sess.values()].sort((a, b) => b.t - a.t), sisa = l.length - baris;
@@ -332,9 +336,9 @@ function kuis(s) {
   return `<div class="qhead"><div class="row"><a class="ghost icon" href="#home" aria-label="Tutup, sesi tetap tersimpan">${ic('x')}</a><h1>Soal ${s.i + 1} dari ${n}<span class="muted">${q ? ', ' + TOPIK[q.topic].toLowerCase() : ''}</span></h1>${sim ? `<span class="time" id="time" role="timer">${mmss(sisaDetik(s))}</span><button class="ghost icon" data-act="daftar" aria-label="Daftar soal">${ic('grid')}</button>` : ''}</div>
 <div class="prog"><i style="transform:scaleX(${(sim ? terisi : s.i + (show ? 1 : 0)) / n})"></i></div></div>
 ${!q ? `<div class="quiz-body"><p id="q" tabindex="-1">${hilang}. Soal ini tidak dihitung</p></div>` : `<div class="quiz-body${q.p ? ' has' : ''}">${q.p ? `<div class="read" tabindex="0" aria-label="Bacaan">${rich(q.p)}</div>` : ''}
-<div class="ask"><div class="stack"><p class="small muted">${esc(q.src)}</p><div class="q" id="q" tabindex="-1">${rich(q.q)}</div>${tabel(q)}</div>
+<div class="ask"><div class="stack"><p class="small muted">${sumber(q)}</p><div class="q" id="q" tabindex="-1">${rich(q.q)}</div>${tabel(q)}</div>
 <div class="opts">${q.o.map((o, i) => { const y = show && i === q.k, x = show && i === a && a !== q.k; return `<button class="opt${y ? ' y' : x ? ' n' : ''}" data-act="jawab" data-i="${i}" aria-pressed="${i === a}"${show ? ' disabled' : ''}><span class="l">${HURUF[i]}</span><span>${rich(o)}</span>${y ? ic('check') + '<span class="vh">jawaban benar</span>' : x ? ic('x') + '<span class="vh">jawaban Anda</span>' : ''}</button>`; }).join('')}</div>
-<div role="status">${show ? `<div class="fb"><b class="${a === q.k ? 'good' : 'bad'}">${a === q.k ? 'Benar' : `Salah, jawabannya ${HURUF[q.k]}`}</b><p>${rich(q.x)}</p></div>` : ''}</div></div></div>`}
+<div role="status">${show ? `<div class="fb"><b class="${a === q.k ? 'good' : 'bad'}">${a === q.k ? 'Benar' : `Salah, jawabannya ${HURUF[q.k]}`}</b><p class="wrap">${rich(q.x)}</p></div>` : ''}</div></div></div>`}
 <div class="qfoot"><div>${sim ? `<button class="ghost" data-act="geser" data-d="-1"${s.i ? '' : ' disabled'}>Sebelumnya</button><span class="grow"></span>${akhir ? '<button class="btn" data-act="selesai">Selesai</button>' : '<button class="btn" data-act="geser" data-d="1">Berikutnya</button>'}`
     : `<span class="hint">Tekan <kbd>A</kbd> sampai <kbd>${HURUF[(q?.o.length || 5) - 1]}</kbd> untuk menjawab, <kbd>Enter</kbd> untuk lanjut</span><button class="btn" data-act="lanjut"${show ? '' : ' disabled'}>${akhir ? 'Lihat hasil' : 'Soal berikutnya'}</button>`}</div></div>`;
 }
@@ -346,7 +350,7 @@ function hasil(s) {
 <div class="res"><p class="big">${r.b}<span class="muted"> / ${r.n}</span></p><p class="muted">${r.x} salah${r.e ? `, ${r.e} kosong` : ''}${r.h ? `, ${r.h} tidak ada di perangkat ini` : ''}${bobot ? `<br>Nilai ${String(r.poin).replace('-', '−')} dari ${r.n * s.rule.b}` : ''}</p></div>
 ${Object.keys(per).length > 1 ? `<div class="bars">${Object.entries(per).map(([t, [b, n]]) => `<div><span>${TOPIK[t]}</span><span class="prog"><i style="transform:scaleX(${b / n})"></i></span><span>${b}/${n}</span></div>`).join('')}</div>` : ''}
 <div class="row">${salah ? '<button class="btn" data-act="ulangsesi">Ulangi yang salah</button>' : ''}<a class="${salah ? 'ghost' : 'btn'}" href="#prompt">Prompt untuk kuis berikutnya</a><a class="ghost" href="#practice">Latihan lain</a><button class="ghost" data-act="buang" data-id="${s.id}">Hapus sesi</button></div>
-<section><h2>Pembahasan</h2>${s.ids.map((id, i) => { const q = soal(s, id), a = s.ans[i]; if (!q) return ''; const ok = a === q.k; return `<details><summary><span class="${ok ? 'good' : 'bad'}">${ic(ok ? 'check' : 'x')}<span class="vh">${ok ? 'Benar' : 'Salah'}</span></span><span class="t">${i + 1}. ${rich(q.q)}</span></summary><div class="d">${q.p ? `<div class="read small">${rich(q.p)}</div>` : ''}<p class="wrap">${rich(q.q)}</p>${tabel(q)}${!ok ? `<p class="bad">${a < 0 ? 'Tidak dijawab' : `Jawaban Anda: ${HURUF[a]}. <span>${rich(q.o[a])}</span>`}</p>` : ''}<p class="good">Jawaban benar: ${HURUF[q.k]}. <span>${rich(q.o[q.k])}</span></p><p class="muted">${rich(q.x)}</p></div></details>`; }).join('')}</section></div>`;
+<section><h2>Pembahasan</h2>${s.ids.map((id, i) => { const q = soal(s, id), a = s.ans[i]; if (!q) return ''; const ok = a === q.k; return `<details><summary><span class="${ok ? 'good' : 'bad'}">${ic(ok ? 'check' : 'x')}<span class="vh">${ok ? 'Benar' : 'Salah'}</span></span><span class="t">${i + 1}. ${rich(q.q)}</span></summary><div class="d">${q.p ? `<div class="read small">${rich(q.p)}</div>` : ''}<p class="wrap">${rich(q.q)}</p>${tabel(q)}${!ok ? `<p class="bad">${a < 0 ? 'Tidak dijawab' : `Jawaban Anda: ${HURUF[a]}. <span>${rich(q.o[a])}</span>`}</p>` : ''}<p class="good">Jawaban benar: ${HURUF[q.k]}. <span>${rich(q.o[q.k])}</span></p><p class="muted wrap">${rich(q.x)}</p><p class="small muted">${sumber(q)}</p></div></details>`; }).join('')}</section></div>`;
 }
 
 let lastHash = null;
@@ -354,7 +358,7 @@ function render(same) {
   // close every mock test whose time is up. Not as "changed now": an old copy must not look newer than the one you worked on
   for (const x of [...sess.values()]) if (!x.done && x.sec && !sisaDetik(x)) { x.done = true; save(x, 0); }
   const s = cur(), y = main.scrollTop, open = [...document.querySelectorAll('details')].map(d => d.open);
-  try { main.innerHTML = (Object.hasOwn(V, page()) ? V[page()] : V.home)(); if (page() === 'practice') formUi(); if (page() === 'prompt') promptUi(); }
+  try { main.innerHTML = (Object.hasOwn(V, page()) ? V[page()] : V.home)(); if (page() === 'practice') formUi(); if (page() === 'prompt') { promptUi(); if (F.reply) hitung(); } }
   catch (e) { console.error(e); main.innerHTML = `<div class="page narrow"><header><h1>Halaman ini tidak dapat ditampilkan</h1><p class="muted">Ada data yang rusak. Halaman lain tetap dapat dipakai</p></header><div class="row"><a class="btn" href="#practice">Practice</a><a class="ghost" href="#settings">Settings</a></div></div>`; }
   document.body.classList.toggle('quiz', !!(s && !s.done));
   for (const a of document.querySelectorAll('[data-nav]')) (a.dataset.nav === page() || (page() === 'session' && a.dataset.nav === 'history')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -395,6 +399,7 @@ const ACT = {
   bagikan() { navigator.share({ text: $('#out').value }).catch(() => {}); },
   variasi() { F.seed++; simpanF(); promptUi(); $('#cst').textContent = 'Jenis soal sudah diacak ulang'; },
   async tempel() { try { const t = await navigator.clipboard.readText(); if (page() !== 'prompt') return; $('#reply').value = F.reply = (F.reply ? F.reply + '\n' : '') + t; simpanF(); hitung(); } catch { if (page() !== 'prompt') return; $('#reply').focus(); $('#rst').textContent = 'Tekan lama di kotak, lalu pilih Tempel'; } },
+  setuju({ i }) { const q = bacaBalasan(F.reply, F.setuju).tunda[+i]?.q; if (!q) return; F.setuju.push(q.q); simpanF(); hitung(); $('#rst').scrollIntoView({ block: 'nearest' }); },
   pakai() { mulaiAI($('#reply').value); },
   sync() { // answers, and a look for a newer version
     sw?.update().catch(() => {});
@@ -426,7 +431,12 @@ const ACT = {
   akhiri() { $('#dlg').close(); const s = cur(); s.done = s.fin = true; save(s); render(); if (web) nanti(1500); },
 };
 function pindah(s, i) { if (i < 0 || i >= s.ids.length) return; s.i = i; save(s); render(); $('#q')?.focus({ preventScroll: true }); }
-function hitung() { const { list, bad } = bacaBalasan(F.reply); $('#rst').textContent = !F.reply.trim() ? '' : `${list.length} soal siap${bad ? `, ${bad} dilewati karena jawabannya tidak cocok dengan opsi` : ''}`; }
+function hitung(kosong = '') { // what the checks found in the pasted reply
+  const { list, tunda, tolak, rusak } = bacaBalasan(F.reply, F.setuju), ada = list.length + tunda.length + tolak.length + rusak, n = k => list.filter(q => q.st === k).length;
+  $('#rst').textContent = !ada ? kosong : [`${list.length} soal siap${n('ok') ? ` (${n('ok')} terverifikasi)` : ''}`, tunda.length && `${tunda.length} perlu Anda tinjau`, tolak.length && `${tolak.length} ditolak`, rusak && `${rusak} tidak terbaca`].filter(Boolean).join(', ');
+  const kotak = (q, sebab, isi = '') => `<details><summary><span class="t">${rich(q)}</span></summary><div class="d"><p class="bad">${sebab.map(x => rich(x)).join('<br>')}</p>${isi}</div></details>`;
+  $('#cek').innerHTML = (tunda.length ? `<h3>Perlu ditinjau</h3><p class="small muted">Tidak masuk kuis sebelum Anda setujui. Membukanya memperlihatkan jawabannya</p>${tunda.map(({ q, sebab }, i) => kotak(q.q, sebab, `<p class="wrap">${rich(q.q)}</p><ul>${q.o.map((o, k) => `<li${k === q.k ? ' class="good"' : ''}>${rich(o)}</li>`).join('')}</ul><p class="muted wrap">${rich(q.x)}</p><div class="row"><button class="ghost" data-act="setuju" data-i="${i}">Sudah saya periksa, pakai</button></div>`)).join('')}` : '') + (tolak.length ? `<h3>Ditolak</h3>${tolak.map(t => kotak(t.q, t.sebab)).join('')}` : '');
+}
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act](b.dataset); });
 document.addEventListener('input', e => {

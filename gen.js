@@ -111,6 +111,6 @@ function buat(topic, f = P(GEN[topic])) {
 }
 function buatSet(n, topik, ada = [], f) { // n questions that differ from each other and from those in ada
   const teks = new Set(ada.map(q => q.q)), l = [];
-  for (let i = 0; i < n; i++) { let q, c = 0; do q = buat(topik(i), f); while (teks.has(q.q) && ++c < 100); teks.add(q.q); l.push(q); }
+  for (let i = 0; i < n; i++) { let q, h, c = 0; do { q = buat(topik(i), f); h = periksa(q); } while ((teks.has(q.q) || h.sebab.length) && ++c < 100); if (h.st === 'tolak') continue; if (h.st === 'ok') q.st = 'ok'; teks.add(q.q); l.push(q); }
   return l;
 }
