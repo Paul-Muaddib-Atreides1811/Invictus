@@ -20,6 +20,7 @@
 
 <div id="intro" role="img" aria-label="Invictus, ketuk untuk melewati"></div>
 
+<button type="button" id="skip" data-act="isi">Langsung ke isi</button>
 <div id="app">
   <nav id="nav" aria-label="Menu utama">
     <a class="brand" href="#home" aria-label="Invictus, home"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><svg class="word" aria-hidden="true"><use href="#word"/></svg></a>
@@ -32,12 +33,13 @@
     <div class="foot">
       <button type="button" id="install" class="ghost" hidden>Pasang sebagai aplikasi</button>
       <div class="log" lang="en"><button type="button" data-act="log"><b>Update log</b><span class="ver"></span></button><button type="button" class="ghost icon" data-act="sync" aria-label="Sync now"><svg class="i putar" aria-hidden="true"><use href="#i-sync"/></svg></button></div>
-      <a href="#settings" class="sync" lang="en" role="status"></a>
+      <a href="#settings" lang="en"><span class="sync" role="status"></span></a>
     </div>
   </nav>
   <main id="main" tabindex="-1"><p class="muted pad">Memuat soal…</p></main>
 </div>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<p id="live" class="vh" role="status"></p>
 
 <svg hidden fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -51,6 +53,8 @@
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-kosong" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4.5L18 13H5"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></symbol>
 </defs></svg>
 <script src="gen.js"></script>

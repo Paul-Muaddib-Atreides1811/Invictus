@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.6', '29 Dec 2026', ['Mock tests: mark questions with a flag, see how many are answered, and check a summary before handing in', 'A double tap on Enter can no longer hand in a test, delete a session or skip an explanation', 'Results: accuracy, time, topics compared with before, the weakest topic and what to do next', 'Home: next step first, latest results and the last 7 days', 'Clearer borders, zoom, keyboard and screen reader support, and more room on a phone held sideways']],
   ['2.5', '29 Dec 2026', ['The examples in the prompt now show the new format: level, three-line explanation and a calculation to check']],
   ['2.4', '29 Dec 2026', ['Questions from an AI are calculated again before a quiz. Wrong keys, equal options and wrong explanations are refused, with the reason', 'Doubtful questions wait for your own check', 'Each question shows whether its answer is verified', 'The prompt asks for steps, a fast method and the trap in every explanation']],
   ['2.3', '29 Dec 2026', ['Sync uses one file per month, so uploads stay small', 'Update all your devices: older versions do not see answers given in this version']],
