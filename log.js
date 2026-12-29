@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.3', '29 Dec 2026', ['Sync uses one file per month, so uploads stay small', 'Update all your devices: older versions do not see answers given in this version']],
   ['2.2', '29 Dec 2026', ['Answers save instantly, however long your history gets', 'Room for thousands of sessions on each device. Your old data stays as a backup']],
   ['2.1', '29 Dec 2026', ['History opens faster and shows 200 sessions at a time', 'Uploads once when a quiz ends or you leave the app, not after every answer']],
   ['2.0', '29 Dec 2026', ['One damaged record or file no longer stops the app or the sync', 'History also lists unfinished sessions, and finished sessions can be deleted', 'Mock tests whose time has ended are closed by themselves', 'A failed sync tries again by itself', 'Answers in a mock test are kept when another device has a wrong clock']],

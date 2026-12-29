@@ -27,18 +27,32 @@ async function isi(cfg, file) { // {} for an empty file, null for a damaged one
   const t = (await (await gh(cfg, '/contents/' + file, { raw: true })).text()).trim();
   try { const j = JSON.parse(t || '{}'); return j && typeof j === 'object' ? j : null; } catch { return null; }
 }
-// local: {s, g, sha, bank}; returns {s, g, sha, bank, soal?, pesan?}. pesan: the bank could not be read, the answers were still saved
-async function sinkron(cfg, local, pending) {
+// One file per month, so an upload stays small. The month comes from the start time inside the session id: a session, its copies and its
+// deletion always meet in the same file, on every device.
+const berkas = id => { const t = parseInt(id.slice(1, -4), 36); return `invictus-sync-${t > 1.6e12 && t < 4e12 ? new Date(t).toISOString().slice(0, 7) : 'other'}.json`; };
+function perBulan({ s, g }) { const m = {}, di = id => m[berkas(id)] ||= { s: {}, g: {} }; for (const id in s) di(id).s[id] = s[id]; for (const id in g) di(id).g[id] = g[id]; return m; }
+// local: {s, g, sha: {file: version last read or written}, bank}; ubah: ids changed here since the last sync. Returns {s, g, sha, bank, soal?, pesan?}.
+// pesan: the bank could not be read, the answers were still saved. CLOUD_FILE, the single file used before 2.3, is still read (a device
+// may run an old version) but never written or deleted.
+async function sinkron(cfg, local, ubah) {
+  const kirim = new Set([...ubah].map(berkas)); if (typeof local.sha !== 'object') local = { ...local, sha: {} };
   for (let i = 0; ; i++) {
     const r = await gh(cfg, '/contents/', { pass: [404] }), list = r.ok ? await r.json() : (await gh(cfg, ''), []);
-    const f = list.find(x => x.name === CLOUD_FILE), bk = list.find(x => x.name === BANK_FILE), out = { ...local };
+    const ada = Object.fromEntries(list.filter(x => /^invictus-sync(-[\w-]+)?\.json$/.test(x.name)).map(x => [x.name, x.sha])), bk = list.find(x => x.name === BANK_FILE), out = { ...local, sha: { ...local.sha } }, far = {};
     if (bk && bk.sha !== local.bank) { const a = await isi(cfg, BANK_FILE); if (Array.isArray(a)) { out.soal = a; out.bank = bk.sha; } else out.pesan = RUSAK(BANK_FILE); }
-    let push = pending || !f;
-    if (f && f.sha !== local.sha) { const far = await isi(cfg, CLOUD_FILE); if (!far) throw Error(RUSAK(CLOUD_FILE)); Object.assign(out, gabung(local, far)); out.sha = f.sha; push = JSON.stringify(gabung(far, { s: {}, g: {} })) !== JSON.stringify(gabung(far, local)); }
-    if (!push) return out;
-    // shortcut: the whole history is one file, split it by year once it passes about 5 MB
-    const w = await gh(cfg, '/contents/' + CLOUD_FILE, { method: 'PUT', pass: [409, 422], body: JSON.stringify({ message: 'Invictus sync', content: b64(JSON.stringify({ s: out.s, g: out.g })), ...(f ? { sha: f.sha } : {}) }) });
-    if (w.ok) { out.sha = (await w.json()).content.sha; return out; }
+    const tarik = l => Promise.all(l.filter(n => ada[n] && !far[n]).map(async n => { const x = await isi(cfg, n); if (!x) throw Error(RUSAK(n)); far[n] = x; Object.assign(out, gabung(out, x)); out.sha[n] = ada[n]; }));
+    await tarik(Object.keys(ada).filter(n => ada[n] !== local.sha[n]));
+    for (const id in out.s) if (out.s[id] !== local.s[id]) kirim.add(berkas(id)); for (const id in out.g) if (!Object.hasOwn(local.g, id)) kirim.add(berkas(id)); // came from another file
+    for (const n in perBulan(out)) if (!ada[n]) kirim.add(n);
+    await tarik([...kirim]); // never write a file without knowing what is in it: this device may have lost its history
+    let tabrak = false; const bulan = perBulan(out), kosong = { s: {}, g: {} };
+    for (const n of new Set([...kirim, ...Object.keys(far)])) {
+      if (!bulan[n] || (far[n] && JSON.stringify(gabung(far[n], kosong)) === JSON.stringify(gabung(far[n], bulan[n])))) continue;
+      const w = await gh(cfg, '/contents/' + n, { method: 'PUT', pass: [409, 422], body: JSON.stringify({ message: 'Invictus sync', content: b64(JSON.stringify(bulan[n])), ...(ada[n] ? { sha: ada[n] } : {}) }) });
+      if (!w.ok) { tabrak = true; break; } out.sha[n] = (await w.json()).content.sha;
+    }
+    if (!tabrak) return out;
     if (i >= 3) throw ulangi('Another device is saving at the same time. Try again');
+    local = out;
   }
 }

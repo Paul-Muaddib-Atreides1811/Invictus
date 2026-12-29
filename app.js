@@ -110,7 +110,7 @@ async function cloud() {
   await layar; if (busy || !cfg.token) return; clearTimeout(timer); timer = 0; busy = true; showSync();
   const u = new Map([...dirty].map(id => [id, sess.get(id)?.u])), hapus = [...gone], c = cfg;
   try {
-    const out = await sinkron(cfg, { s: Object.fromEntries(sess), g: tomb, sha, bank: bankSha }, dirty.size + gone.size > 0);
+    const out = await sinkron(cfg, { s: Object.fromEntries(sess), g: tomb, sha, bank: bankSha }, [...dirty, ...gone]);
     if (c !== cfg) return; // disconnected or changed meanwhile
     // answers given while the request was running are kept: merge once more with what is here now
     const now = gabung({ s: Object.fromEntries(sess), g: tomb }, out), ch = Object.keys(now.s).length !== sess.size || Object.values(now.s).some(x => x !== sess.get(x.id));
