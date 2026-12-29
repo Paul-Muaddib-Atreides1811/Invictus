@@ -59,12 +59,19 @@ function rencana(o, m) {
   });
 }
 const potong = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+// AIs copy an example more closely than the rules, so these show every field exactly as asked. check-prompt.mjs sends them through the checker
+const CONTOH = [
+  { topik: 'aritmatika', jenis: 'diskon bertingkat', tingkat: 'mudah', soal: 'Harga sepatu Rp400.000 didiskon 25%, lalu didiskon lagi 10%. Berapa yang harus dibayar?', opsi: ['Rp130.000', 'Rp260.000', 'Rp270.000', 'Rp300.000', 'Rp360.000'], pembahasan: 'Langkah: 400.000 × 75% = 300.000, lalu 300.000 × 90% = 270.000.\nCara cepat: 400.000 × 0,75 × 0,9 = 270.000.\nJebakan: Rp260.000 muncul jika kedua diskon dijumlahkan menjadi 35%, padahal diskon kedua dihitung dari harga baru.', cek: '400.000 × 75% × 90%', jawaban: 'Rp270.000' },
+  { topik: 'silogisme', jenis: 'semua dan sebagian', tingkat: 'mudah', soal: 'Semua perawat mengikuti pelatihan.\nSebagian pendaki adalah perawat.\nSimpulan yang tepat adalah …', opsi: ['Sebagian pendaki mengikuti pelatihan', 'Semua pendaki mengikuti pelatihan', 'Semua yang mengikuti pelatihan adalah perawat', 'Sebagian pendaki tidak mengikuti pelatihan', 'Tidak dapat ditarik simpulan'], pembahasan: 'Langkah: pendaki yang juga perawat termasuk dalam semua perawat, jadi mereka mengikuti pelatihan.\nCara cepat: semua + sebagian = sebagian, dan penengah "perawat" hilang.\nJebakan: "Sebagian pendaki tidak mengikuti pelatihan" mungkin benar, tetapi tidak pasti.', cek: '', jawaban: 'Sebagian pendaki mengikuti pelatihan' },
+];
+const HITUNGAN = ['aljabar', 'aritmatika', 'deret', 'kecukupan'];
 function susunPrompt(o, d) { // d: {m, wrong: [{q, a}], recent: [text], sample: topic => question}
   const rows = rencana(o, d.m), tops = [...new Set(rows.map(r => r.t))], n = rows.length;
   const keys = Object.keys(JENIS).filter(k => o.mix ? k in o.mix : tops.includes(k)), fixed = keys.map(k => JENIS[k].fixed).filter(Boolean);
   const salah = o.mistakes ? d.wrong.filter(w => tops.includes(w.q.topic)).slice(0, 6) : [], ulang = d.recent.slice(0, 12), note = o.note.trim();
   const nilai = tops.map(t => { const a = tepat(d.m[t]); return `${t} ${a === null ? 'belum diuji' : Math.round(a * 100) + '%'}`; }).join(', ');
-  const contoh = acak(tops, o.seed + 5).slice(0, 2).map(d.sample).filter(Boolean).map(q => JSON.stringify({ topik: q.topic, soal: q.q, opsi: q.o, pembahasan: q.x, jawaban: q.o[q.k] }));
+  const contoh = acak(tops, o.seed + 5).slice(0, 2).map(d.sample).filter(Boolean).map(q => `- [${q.topic}] ${potong(q.q, 260)} | opsi: ${q.o.map(x => potong(x, 80)).join(' ; ')} | benar: ${potong(q.o[q.k], 80)}`);
+  const format = CONTOH.filter((_, i) => tops.some(t => HITUNGAN.includes(t) === !i));
   const S = [];
   S.push(`# Peran\nAnda penyusun soal Tes Potensi Akademik Indonesia (SIMAK UI, TPA Bappenas, TPA Unair). Ketepatan nomor satu: satu kunci yang salah membuat seluruh set tidak berguna.`);
   S.push(`# Tugas\nTulis ${n} soal baru${o.name ? ` untuk simulasi bergaya ${o.name} (${n} soal dalam ${o.min} menit)` : ''}, satu untuk tiap baris kisi-kisi, sesuai urutannya. Soal, opsi, dan pembahasan memakai bahasa Indonesia baku yang wajar. Format angka Indonesia: 1.250 dan 0,5.`);
@@ -80,6 +87,7 @@ function susunPrompt(o, d) { // d: {m, wrong: [{q, a}], recent: [text], sample: 
   if (fixed.includes('KOLOM')) aturan.push(`baris perbandingan kolom: "soal" berisi baris "Kolom A = …" dan "Kolom B = …", dan "opsi" persis ${JSON.stringify(KOLOM)}.`);
   if (fixed.includes('CUKUP')) aturan.push(`kecukupan: "soal" berisi pertanyaan serta pernyataan (1) dan (2). "opsi" persis ${JSON.stringify(CUKUP)}.`);
   S.push(`# Aturan\n${aturan.map(x => '- ' + x).join('\n')}`);
+  if (contoh.length) S.push(`# Contoh gaya soal ujian (jangan menyalin isinya)\n${contoh.join('\n')}`);
   if (ulang.length) S.push(`# Sudah pernah dipakai, jangan diulang atau hanya diubah sedikit\n${ulang.map(x => '- ' + potong(x, 90)).join('\n')}`);
   S.push(`# Periksa sebelum menjawab (tanpa ditampilkan)\nUntuk tiap soal: 1. kerjakan dari teksnya saja, tanpa melihat kunci yang Anda rencanakan. 2. Pastikan dengan cara kedua: substitusi, menghitung kasus, atau metode lain. 3. Coba pertahankan tiap opsi salah. Jika kedua hasil berbeda, atau ada opsi salah yang bisa dipertahankan, buang soal itu dan tulis soal lain untuk baris tersebut.`);
   S.push(`# Keluaran\nHanya satu array JSON dalam satu blok kode, tanpa teks sebelum atau sesudahnya. Tiap butir:\n{"topik": "${tops.join('" atau "')}", "jenis": "jenis dari kisi-kisi", "tingkat": "mudah, sedang, atau sulit", ${tops.includes('bacaan') || tops.includes('analitik') ? '"bacaan": "teks atau situasi bersama, hilangkan jika tidak ada", ' : ''}"soal": "…", "opsi": ["…", "…", "…", "…", "…"], "pembahasan": "…", "cek": "…", "jawaban": "…"}
@@ -87,7 +95,7 @@ function susunPrompt(o, d) { // d: {m, wrong: [{q, a}], recent: [text], sample: 
 - "pembahasan": paling banyak 90 kata, tiga baris dipisah \\n. "Langkah: " urutan penalaran sampai jawabannya, tiap hitungan ditulis utuh seperti 14 × 6 = 84. "Cara cepat: " jalan pintas saat ujian. "Jebakan: " mengapa opsi salah yang paling menarik itu keliru.
 - "cek": untuk soal hitungan, satu ekspresi yang hanya berisi angka dan + − × : ( ) dan menghasilkan jawabannya, misalnya "240 × 85%". Selain itu "".
 - Aplikasi menghitung ulang jawaban, hitungan di pembahasan, dan kesamaan nilai antaropsi. Soal yang tidak cocok ditolak. Tulis syarat sebagai persamaan jika wajar, misalnya "Jika 3x + 5 = 26, maka nilai x adalah …".
-- Pangkat x^{2}, indeks K_{1}, pecahan [[3|4]], ganti baris \\n. Tanpa LaTeX, Markdown, HTML, atau gambar.${contoh.length ? `\nContoh format dan tingkat (jangan menyalin isinya):\n${contoh.join('\n')}` : ''}${n > 20 ? `\n- Kirim 15 soal per balasan, tiap balasan berupa array JSON yang lengkap. Lalu tunggu. Saat saya menulis "lanjut", kirim baris berikutnya sampai ke-${n} soal selesai.` : ''}`);
+- Pangkat x^{2}, indeks K_{1}, pecahan [[3|4]], ganti baris \\n. Tanpa LaTeX, Markdown, HTML, atau gambar.\nContoh format lengkap (tiru bentuknya, bukan topik atau isinya):\n${format.map(x => JSON.stringify(x)).join('\n')}${n > 20 ? `\n- Kirim 15 soal per balasan, tiap balasan berupa array JSON yang lengkap. Lalu tunggu. Saat saya menulis "lanjut", kirim baris berikutnya sampai ke-${n} soal selesai.` : ''}`);
   return { text: S.join('\n\n'), rows };
 }
 
