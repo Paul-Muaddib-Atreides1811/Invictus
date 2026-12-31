@@ -19,6 +19,14 @@ let col = null, syncState = 'wait', syncErr = '', busy = false, full = false;
 let KEY = 'invictus1'; const web = /(^|\.)github\.io$|^localhost$/.test(location.hostname); // no Claude platform there: sync goes through cloud.js
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+// A backup is a file from outside: every field that reaches the page or the arithmetic is checked, and a date in the future would win every later merge
+const sahCadangan = s => { const bulat = Number.isInteger, akhir = Date.now() + 864e5; return sahSesi(s, s?.id) && ['latihan', 'simulasi'].includes(s.mode) && typeof s.title === 'string' && [s.t, s.u].every(x => bulat(x) && x > 0 && x < akhir) && s.ids.length > 0 && s.ids.every(x => typeof x === 'string') && s.ans.length === s.ids.length && s.ans.every(a => bulat(a) && a >= -1 && a < HURUF.length) && bulat(s.i) && s.i >= 0 && s.i < s.ids.length && (s.sec === undefined || s.sec > 0) && (!s.rule || [s.rule.b, s.rule.s].every(Number.isFinite)); };
+function pulihkan(teks) { // adds what is missing, never removes. Returns [new or completed sessions, sessions left out]
+  let j; try { j = JSON.parse(teks); } catch { /* reported below */ } if (!Array.isArray(j?.invictus)) throw Error('This is not an Invictus backup');
+  const baik = j.invictus.filter(sahCadangan), now = gabung({ s: Object.fromEntries(sess), g: tomb }, { s: peta(baik) }).s; let n = 0;
+  for (const id in now) if (now[id] !== sess.get(id)) { sess.set(id, now[id]); dirty.add(id); n++; }
+  if (n) { keep(); nanti(1500); } return [n, j.invictus.length - baik.length];
+}
 const peta = l => Object.fromEntries((l || []).filter(Boolean).map(s => [s.id, s]));
 function terima(j) { // take in stored sessions, deletions and what still has to be sent
   const now = gabung({ s: Object.fromEntries(sess), g: tomb }, { s: peta(j.s), g: j.t }); sess = new Map(Object.entries(now.s)); tomb = now.g;
@@ -223,7 +231,7 @@ function mulaiSim(x) {
 /* ---------- Prompt and AI replies ---------- */
 let sample = null, ctl = null, hasilPrompt = { text: '', rows: [] };
 // kept on the device: iOS often reloads the app while you are in the chat app
-const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', setuju: [], seed: 1, theme: 'auto', intro: true, ...read('invictus-form', {}) };
+const F = { src: 'bank', topic: '', n: '10', kind: 'quiz', topics: [], pn: '10', level: 'auto', mistakes: true, note: '', reply: '', setuju: [], seed: 1, theme: 'auto', intro: true, latih: 'latihan', ...read('invictus-form', {}) };
 if (!['auto', ...LEVEL].includes(F.level)) F.level = 'auto'; if (!Array.isArray(F.setuju)) F.setuju = [];
 const SUM = 20;
 function promptBaru() {
@@ -264,14 +272,14 @@ const top_ = '<div class="top"><svg class="mark" aria-hidden="true"><use href="#
 const back = (h, t) => `<a class="row small muted back" href="#${h}">${ic('left')}${t}</a>`;
 
 function pilar(t, m, n) {
-  const h = 104 * m.ok / 20, full = m.ok >= 16 ? 'full' : 's';
-  return `<a class="col" style="--n:${n}" href="#lessons-${t}" aria-label="${TOPIK[t]}, ${m.ok} benar dari 20 jawaban terakhir"><svg viewBox="0 0 56 140" aria-hidden="true">
+  const dari = Math.min(20, m.n), h = 104 * m.ok / 20, full = m.ok >= 16 ? 'full' : 's';
+  return `<a class="col" style="--n:${n}" href="#lessons-${t}" aria-label="${TOPIK[t]}, ${m.n ? `${m.ok} benar dari ${dari} jawaban terakhir` : 'belum mulai'}"><svg viewBox="0 0 56 140" aria-hidden="true">
 <rect class="${full}" x="3" y="2" width="50" height="7"/><rect class="${full}" x="9" y="11" width="38" height="4"/><rect class="s" x="12" y="17" width="32" height="104"/>${h ? `<rect class="f" x="12" y="${121 - h}" width="32" height="${h}"/>` : ''}
-<path class="g" d="M20 17v104M28 17v104M36 17v104"/><rect class="s" x="9" y="123" width="38" height="4"/><rect class="s" x="3" y="129" width="50" height="7"/></svg><span><b>${TOPIK[t]}</b><br><i>${m.n ? m.ok + '/20' : 'Belum mulai'}</i></span></a>`;
+<path class="g" d="M20 17v104M28 17v104M36 17v104"/><rect class="s" x="9" y="123" width="38" height="4"/><rect class="s" x="3" y="129" width="50" height="7"/></svg><span><b>${TOPIK[t]}</b><br><i>${m.n ? `${m.ok} dari ${dari}` : 'Belum mulai'}</i></span></a>`;
 }
 const radio = (name, list, v) => `<div class="chips">${list.map(([k, t]) => `<label><input type="radio" name="${name}" id="${name}-${k || 'all'}" value="${k}"${v === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const hari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
-const barisSesi = s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${tgl(s.t)}</span></span>${s.done ? `<span class="score">${r.b}/${r.n}</span>` : ''}${ic('right')}</a>`; };
+const barisSesi = s => { const r = nilai(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${s.mode === 'simulasi' && !/simulasi/i.test(s.title) ? 'Simulasi. ' : ''}${tgl(s.t)}</span></span>${s.done ? `<span class="score">${r.b}/${r.n}${r.n ? `<small class="muted">${persen(r.b, r.n)}</small>` : ''}</span>` : ''}${ic('right')}</a>`; };
 let grew = false;
 const V = {
   home() {
@@ -286,7 +294,7 @@ ${open ? `<section class="panel next"><div class="g"><h2>${esc(open.title)}</h2>
 <div class="cols${grew ? '' : ' in'}">${TOPS.map((t, i) => pilar(t, m[t], i)).join('')}</div></section>
 ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"><h2>Hasil terakhir</h2><a class="link small tap" href="#history">Semua sesi</a></div>${usai.length ? `<div class="list">${usai.map(barisSesi).join('')}</div>` : '<p class="muted">Belum ada sesi yang selesai</p>'}</section>
 <div class="stack lega"><section class="stack"><h2>7 hari terakhir</h2><p class="muted">${w.n ? `${w.n} soal dijawab${w.m ? `, ${persen(w.b, w.m)} benar` : ''}` : 'Belum ada soal yang dijawab pekan ini'}</p>${w.n ? `<ol class="week">${w.l.map(h => `<li${h.n ? '' : ' class="nol"'}><span>${h.n || '<span aria-hidden="true">0</span>'}</span><i style="height:${Math.round(h.n / top * 56)}px" aria-hidden="true"></i><span class="muted">${hari.format(h.t)}</span></li>`).join('')}</ol>` : ''}</section>
-<section class="stack"><h2>${wrong.length ? `${wrong.length} soal perlu diulang` : 'Tidak ada soal yang perlu diulang'}</h2><p class="muted">${wrong.length ? 'Soal keluar dari daftar ini setelah dijawab benar' : 'Soal yang dijawab salah akan terkumpul di sini'}</p>${wrong.length ? '<div class="row"><button class="ghost" data-act="ulang">Ulangi yang salah</button><a class="ghost" href="#prompt">Buat prompt dari soal ini</a></div>' : ''}</section></div></div>`}
+<section class="stack"><h2>${wrong.length ? `${wrong.length} soal perlu diulang` : 'Tidak ada soal yang perlu diulang'}</h2><p class="muted">${wrong.length ? 'Soal keluar dari daftar ini setelah dijawab benar' : 'Soal yang dijawab salah akan terkumpul di sini'}</p>${wrong.length ? `<div class="row"><button class="ghost" data-act="ulang">${wrong.length > 20 ? 'Ulangi 20 di antaranya' : 'Ulangi yang salah'}</button><a class="ghost" href="#prompt">Buat prompt dari soal ini</a></div>` : ''}</section></div></div>`}
 <a class="small muted syncm" href="#settings"><span class="sync"></span></a></div>`;
     grew = true; return html;
   },
@@ -300,9 +308,9 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
 <div class="lesson">${MATERI[t].map(s => `<section><h2>${s.h}</h2>${s.b.map(blok).join('')}</section>`).join('')}</div></div>`;
   },
   practice() {
-    const src = [['bank', 'Bank soal', BANK.length ? `${BANK.length} soal dari materi Anda, dengan pembahasan` : 'Muncul setelah sinkronisasi diatur'], ['auto', 'Soal otomatis', 'Angka dan kalimat baru setiap kali, tanpa menunggu']];
+    const src = [['bank', 'Bank soal', BANK.length ? `${BANK.length} soal dari materi Anda, dengan pembahasan` : `Belum ada di perangkat ini. Perlu berkas ${BANK_FILE} di repositori pribadi Anda`], ['auto', 'Soal otomatis', 'Angka dan kalimat baru setiap kali, tanpa menunggu']];
     if (!BANK.length) F.src = 'auto';
-    return `<div class="page"><header><h1>Practice</h1><p class="muted">Latihan tanpa batas waktu, atau simulasi berwaktu seperti ujian</p></header><form id="f" class="page form">
+    return `<div class="page latih" data-latih="${F.latih}"><header><h1>Practice</h1><p class="muted">Latihan tanpa batas waktu, atau simulasi berwaktu seperti ujian</p></header><fieldset class="pilih"><legend class="vh">Jenis</legend>${radio('latih', [['latihan', 'Latihan'], ['simulasi', 'Simulasi berwaktu']], F.latih)}</fieldset><form id="f" class="page form">
 <fieldset><legend>Sumber soal</legend><div class="src">${src.map(([v, a, b]) => `<label><input type="radio" name="src" id="src-${v}" value="${v}"${F.src === v ? ' checked' : ''}${v === 'bank' && !BANK.length ? ' disabled' : ''}><span><b>${a}</b><small>${b}</small></span></label>`).join('')}<a href="#prompt"><span><b>Prompt AI</b><small>Soal yang disusun dari hasil Anda oleh AI pilihan Anda</small></span></a></div></fieldset>
 <fieldset><legend>Topik</legend>${radio('topic', [['', 'Campuran'], ...TOPS.map(t => [t, TOPIK[t]])], F.topic)}<p class="small muted" id="note" hidden>Analogi dan bacaan hanya ada di bank soal dan prompt AI</p></fieldset>
 <fieldset><legend>Jumlah soal</legend>${radio('n', ['5', '10', '20'].map(n => [n, n]), F.n)}</fieldset>
@@ -312,7 +320,7 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
   },
   prompt() {
     return `<div class="page"><header><h1>Prompt</h1><p class="muted">Mengubah hasil Anda menjadi prompt rinci untuk kuis atau simulasi berikutnya. Tempel ke AI mana pun, lalu bawa balasannya kembali ke sini</p></header>
-<div class="split"><form id="p" class="form">
+<div class="split${atur ? '' : ' tutup'}"><div class="atur"><p class="muted" id="ringkas"></p><button class="ghost" data-act="atur" aria-expanded="${atur}" aria-controls="p">Ubah isi prompt</button></div><form id="p" class="form">
 <fieldset><legend>Yang ingin dibuat</legend>${radio('kind', [['quiz', 'Kuis'], ...SIM.map(x => [x.id, x.nama])], F.kind)}</fieldset>
 <div id="quizonly" class="form"><fieldset><legend>Topik</legend><div class="chips">${TOPS.map(t => `<label><input type="checkbox" name="topics" id="topics-${t}" value="${t}"${F.topics.includes(t) ? ' checked' : ''}><span>${TOPIK[t]}</span></label>`).join('')}</div><p class="small muted" id="tnote"></p></fieldset>
 <fieldset><legend>Jumlah soal</legend>${radio('pn', ['5', '10', '20', '30'].map(n => [n, n]), F.pn)}</fieldset></div>
@@ -328,20 +336,23 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
 <div class="row"><button class="btn" data-act="pakai">Mulai kuis</button>${navigator.clipboard?.readText ? '<button class="ghost" data-act="tempel">Tempel</button>' : ''}</div><p class="small muted" id="rst" role="status"></p><div id="cek"></div></section></div></div></div>`;
   },
   history() {
-    const l = [...sess.values()].sort((a, b) => b.t - a.t), sisa = l.length - baris;
-    return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk melanjutkannya atau membaca pembahasannya' : 'Belum ada sesi'}</p></header>${l.length ? `<div class="list">${l.slice(0, baris).map(barisSesi).join('')}</div>${sisa > 0 ? `<div class="row"><button class="ghost" data-act="lagi">Tampilkan ${Math.min(200, sisa)} sesi berikutnya</button></div>` : ''}` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
+    const l = [...sess.values()].sort((a, b) => b.t - a.t), sisa = l.length - baris, usai = l.filter(s => s.done).slice(0, 10).map(nilai), rata = l => persen(l.reduce((a, r) => a + r.b, 0), l.reduce((a, r) => a + r.n, 0) || 1);
+    return `<div class="page narrow"><header><h1>History</h1><p class="muted">${l.length ? 'Buka sesi untuk melanjutkannya atau membaca pembahasannya' : 'Belum ada sesi'}</p>${usai.length === 10 ? `<p>5 sesi terakhir ${rata(usai.slice(0, 5))} benar, 5 sesi sebelumnya ${rata(usai.slice(5))}</p>` : ''}</header>${l.length ? `<div class="list">${l.slice(0, baris).map(barisSesi).join('')}</div>${sisa > 0 ? `<div class="row"><button class="ghost" data-act="lagi">Tampilkan ${Math.min(200, sisa)} sesi berikutnya</button></div>` : ''}` : '<div class="row"><a class="btn" href="#practice">Mulai latihan</a></div>'}</div>`;
   },
   settings() {
     const head = '<h2>Sync</h2><p class="muted sync" role="status"></p>', page = isi => `<div class="page narrow" lang="en"><header><h1>Settings</h1></header>
 <fieldset><legend>Appearance</legend>${radio('theme', [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']], F.theme)}</fieldset>
 <label class="check"><input type="checkbox" name="intro" id="introon"${F.intro ? ' checked' : ''}><span><b>Play the intro</b><small class="muted">Every time the app opens. Tap the screen to skip it</small></span></label>
 <section class="form setsec">${head}${isi}</section>
+${web ? `<section class="stack"><h2>Backup</h2><p class="muted">Keeps your answers in a file, without GitHub. Restoring adds what is missing and removes nothing; sessions you deleted stay deleted</p>
+<p class="muted">On iPhone and iPad, add Invictus to the Home Screen: Safari may clear a website that was not opened for a week</p>
+<div class="row"><button class="ghost" data-act="cadang"${sess.size ? '' : ' disabled'}>Save backup</button><button class="ghost" data-act="pulih">Restore backup</button></div><input type="file" id="berkas" accept=".json,application/json" aria-label="Backup file" hidden><p class="small muted" id="bst" role="status"></p></section>` : ''}
 <section class="stack"><h2>Update log</h2><p class="muted ver"></p><div class="row"><button class="ghost" data-act="log">View update log</button><button class="btn baru" data-act="muat" hidden>Update</button></div></section></div>`;
     if (!web) return page(`<p>Your answers are stored with your Claude account. Open the app with the same account on every device.</p><div class="row"><button class="btn" data-act="sync">Sync now</button></div>`);
     const form = `<form id="c" class="form"><div><label class="lab" for="repo">Private repository</label><input id="repo" value="${esc(cfg.repo || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/Invictus-data' : ''))}" placeholder="name/Invictus-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
 <div><label class="lab" for="token">Access token</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" required></div><div class="row"><button class="btn">Connect</button><p class="small bad" id="cerr" role="alert"></p></div></form>`;
     return page(`${cfg.token ? `<div class="row"><button class="btn" data-act="sync">Sync now</button><button class="ghost" data-act="putus">Disconnect</button></div><p class="muted">Connected to ${esc(cfg.repo)}. ${BANK.length ? `${BANK.length} questions in the bank${cacat ? `, ${cacat} left out because they are incomplete` : ''}` : `No ${BANK_FILE} found in it yet`}</p>`
-      : `<p>Your answers and the question bank live in your private GitHub repository, as in Osteon and OrthoLens. Do this once on each device.</p>${form}
+      : `<p>Your answers and the question bank live in your private GitHub repository, as in Osteon and OrthoLens. Do this once on each device.</p><p class="muted">The question bank is optional: a file named ${BANK_FILE} in that repository. Without it, automatic questions, mock tests and AI prompts still work.</p>${form}
 <section class="lesson"><section><h2>How to get the token</h2><ul><li>On GitHub, open a <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">new fine-grained token</a> and choose when it expires.</li><li>Repository access: Only select repositories, then your Invictus data repository.</li><li>Permissions: Contents, Read and write.</li><li>Copy the token and paste it here on each device.</li></ul><p class="muted small">The token is stored in this browser without protection. Another app on the same web address, or someone using this device unlocked, could read it, so let it open only this one repository.</p></section></section>`}`);
   },
   session() { const s = cur(); return !s ? '<div class="page narrow"><header><h1>Sesi tidak ditemukan</h1><p class="muted">Sesi ini sudah dihapus atau belum sampai ke perangkat ini</p></header><div class="row"><a class="btn" href="#home">Ke Home</a></div></div>' : s.done ? hasil(s) : kuis(s); },
@@ -354,10 +365,10 @@ const tandaan = s => Array.isArray(s.tandai) ? s.tandai : []; // questions marke
 function kuis(s) {
   const q = soal(s, s.ids[s.i]), a = s.ans[s.i], sim = s.mode === 'simulasi', show = !sim && (a >= 0 || !q), n = s.ids.length, akhir = s.i === n - 1;
   const terisi = s.ans.filter(x => x >= 0).length, td = tandaan(s), ada = td.includes(s.i);
-  return `<div class="qhead"><div class="row"><a class="ghost icon" href="#home" aria-label="Tutup ke Home, jawaban tetap tersimpan">${ic('x')}</a><h1>Soal ${s.i + 1} dari ${n}<span class="muted">${sim ? `<br>${terisi} dijawab${td.length ? `, ${td.length} ditandai` : ''}` : q ? ', ' + TOPIK[q.topic].toLowerCase() : ''}</span></h1>${sim ? `<span class="time${sisaDetik(s) < 300 ? ' low' : ''}" id="time" role="timer" aria-label="Sisa waktu">${mmss(sisaDetik(s))}</span><button class="ghost icon" data-act="daftar" aria-label="Daftar soal">${ic('grid')}</button>` : ''}</div>
+  return `<div class="qhead"><div class="row"><a class="ghost icon" href="#home" aria-label="Tutup ke Home, jawaban tetap tersimpan">${ic('x')}</a><h1>Soal ${s.i + 1} dari ${n}<span class="muted">${sim ? `<br>${terisi} dijawab${td.length ? `, ${td.length} ditandai` : ''}` : q ? ', ' + TOPIK[q.topic].toLowerCase() : ''}</span></h1>${sim ? `<span class="time${sisaDetik(s) < 300 ? ' low' : ''}" id="time" role="timer" aria-label="Sisa waktu">${mmss(sisaDetik(s))}</span><button class="ghost daftar" data-act="daftar">${ic('grid')}Daftar<span class="vh"> soal</span></button>` : ''}</div>
 <div class="prog"><i style="transform:scaleX(${(sim ? terisi : s.i + (show ? 1 : 0)) / n})"></i></div></div>
 ${!q ? `<div class="quiz-body"><p id="q" tabindex="-1">${hilang}. Soal ini tidak dihitung</p></div>` : `<div class="quiz-body${q.p ? ' has' : ''}">${q.p ? `<div class="read" tabindex="0" aria-label="Bacaan">${rich(q.p)}</div>` : ''}
-<div class="ask"><div class="stack"><div class="row between asal"><p class="small muted">${sim ? TOPIK[q.topic] + '. ' : ''}${sumber(q)}</p>${sim ? `<button class="ghost tandai" data-act="tandai" aria-pressed="${ada}">${ic('flag')}${ada ? 'Ditandai' : 'Tandai'}</button>` : ''}</div><div class="q" id="q" tabindex="-1">${rich(q.q)}</div>${tabel(q)}</div>
+<div class="ask"><div class="stack"><div class="row between asal"><p class="small muted">${sim ? TOPIK[q.topic] : sumber(q)}</p>${sim ? `<button class="ghost tandai" data-act="tandai" aria-pressed="${ada}">${ic('flag')}${ada ? 'Ditandai' : 'Tandai'}</button>` : ''}</div><div class="q" id="q" tabindex="-1">${rich(q.q)}</div>${tabel(q)}</div>
 <div class="opts">${q.o.map((o, i) => { const y = show && i === q.k, x = show && i === a && a !== q.k; return `<button class="opt${y ? ' y' : x ? ' n' : ''}" data-act="jawab" data-i="${i}" aria-pressed="${i === a}"${show ? ' disabled' : ''}><span class="l">${HURUF[i]}</span><span>${rich(o)}</span>${y ? ic('check') + '<span class="vh">jawaban benar</span>' : x ? ic('x') + '<span class="vh">jawaban Anda</span>' : ''}</button>`; }).join('')}</div>
 <div>${show ? `<div class="fb" tabindex="-1"><b class="${a === q.k ? 'good' : 'bad'}">${a === q.k ? 'Benar' : `Salah, jawabannya ${HURUF[q.k]}`}</b><p class="wrap" id="bahas">${rich(q.x)}</p></div>` : ''}</div></div></div>`}
 <div class="qfoot"><div>${sim ? `<button class="ghost" data-act="geser" data-d="-1"${s.i ? '' : ' disabled'}>Sebelumnya</button><span class="grow"></span>${akhir ? '<button class="btn" data-act="selesai">Selesai</button>' : '<button class="btn" data-act="geser" data-d="1">Berikutnya</button>'}`
@@ -399,10 +410,12 @@ function formUi() {
   for (const e of document.querySelectorAll('[name=topic]')) { const off = F.src === 'auto' && e.value && !TOPIK_GEN.includes(e.value); e.disabled = off; if (off && e.checked) { F.topic = ''; $('#topic-all').checked = true; } }
   $('#note').hidden = F.src !== 'auto';
 }
+let atur = false; // on a phone the choices of the prompt are folded: the defaults are good, and copying comes first
 function promptUi() {
   if (page() !== 'prompt') return; promptBaru();
   const w = stats().wrong.filter(x => hasilPrompt.rows.some(r => r.t === x.q.topic)).length, n = hasilPrompt.rows.length;
   $('#out').value = hasilPrompt.text; $('#size').textContent = `${n} soal, ${hasilPrompt.text.split(/\s+/).length} kata`;
+  $('#ringkas').textContent = `${F.kind === 'quiz' ? 'Kuis' : SIM.find(x => x.id === F.kind)?.nama}, ${n} soal${F.kind !== 'quiz' ? '' : F.topics.length ? ', ' + F.topics.map(t => TOPIK[t].toLowerCase()).join(', ') : ', semua topik'}. Kesulitan: ${{ auto: 'sesuai hasil Anda', mudah: 'mudah', sedang: 'sedang', sulit: 'sulit' }[F.level]}`;
   $('#quizonly').hidden = F.kind !== 'quiz'; $('#tnote').textContent = F.topics.length ? 'Topik yang lebih lemah mendapat lebih banyak soal' : 'Belum dipilih: semua topik, lebih banyak di topik yang lemah';
   $('#mnote').textContent = w ? `Menyertakan paling banyak 6 dari ${w} soal yang masih salah, supaya AI menguji kekeliruan yang sama` : 'Belum ada soal yang salah di topik ini';
   $('#here').hidden = !sample; $('#ask').disabled = !!ctl || n > SUM; $('#stop').hidden = !ctl;
@@ -444,6 +457,13 @@ const ACT = {
     showSync(); if (!d.open) d.showModal();
   },
   muat() { location.reload(); },
+  async cadang() {
+    const nama = `invictus-backup-${new Date().toLocaleDateString('sv')}.json`, f = new File([JSON.stringify({ invictus: [...sess.values()] })], nama, { type: 'application/json' });
+    if (navigator.maxTouchPoints && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') $('#bst').textContent = 'The backup was not saved. Try again'; return; } } // a Home Screen app on iOS cannot download
+    else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: nama }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    if (page() === 'settings') $('#bst').textContent = `Backup made: ${sess.size} sessions`;
+  },
+  pulih() { $('#berkas').click(); },
   putus() { tanya('Disconnect this device?', '<p class="muted">Your answers stay here and in the repository</p>', '<button class="btn bahaya" data-act="putusya">Disconnect</button>', 'Cancel'); },
   putusya() { $('#dlg').close(); cfg = { repo: '', token: '', last: 0 }; clearTimeout(timer); timer = 0; write('invictus-cloud', cfg); syncErr = ''; sha = ''; keep(); render(); },
   sim({ id }) { const x = SIM.find(x => x.id === id); tanya(x.nama, `<p class="muted">${x.n} soal dalam ${x.min} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, `<button class="btn" data-act="simgo" data-id="${id}">Mulai simulasi</button>`); },
@@ -456,6 +476,7 @@ const ACT = {
     else { umumkan(`${$('.fb b')?.textContent}. ${$('#bahas')?.textContent}`); dijawab = Date.now(); $('.fb')?.scrollIntoView({ block: 'nearest' }); $('.fb')?.focus({ preventScroll: true }); }
   },
   isi() { main.focus(); },
+  atur() { atur = !atur; $('.split').classList.toggle('tutup', !atur); $('[data-act=atur]').setAttribute('aria-expanded', atur); },
   tandai() { const s = cur(), t = tandaan(s); s.tandai = t.includes(s.i) ? t.filter(i => i !== s.i) : [...t, s.i]; save(s); render(true); $('.tandai')?.focus({ preventScroll: true }); },
   geser({ d }) { pindah(cur(), cur().i + +d); },
   ke({ i }) { $('#dlg').close(); pindah(cur(), +i); },
@@ -482,8 +503,13 @@ document.addEventListener('input', e => {
   if (!t.name || !t.closest('#f, #p, #main')) return;
   if (t.name === 'topics') F.topics = [...document.querySelectorAll('[name=topics]:checked')].map(x => x.value);
   else F[t.name] = t.type === 'checkbox' ? t.checked : t.value;
-  simpanF(); if (t.name === 'theme') tema();
+  simpanF(); if (t.name === 'theme') tema(); if (t.name === 'latih') $('.latih').dataset.latih = t.value;
   if (t.name === 'src') formUi(); else if (t.name === 'reply') hitung(); else if (t.closest('#p')) { promptUi(); $('#cst').textContent = ''; }
+});
+document.addEventListener('change', async e => {
+  const t = e.target, f = t.id === 'berkas' && t.files[0]; if (!f) return; t.value = ''; let m;
+  try { const [n, buruk] = pulihkan(await f.text()); m = (n ? `${n} sessions restored` : 'Nothing new in this backup') + (buruk ? `. ${buruk} damaged sessions left out` : ''); if (page() === 'settings') render(true); } catch (x) { m = x.message; }
+  if (page() === 'settings') $('#bst').textContent = m;
 });
 document.addEventListener('submit', async e => {
   e.preventDefault(); const n = +F.n, t = F.topic;
@@ -559,7 +585,7 @@ async function start(d) {
   if (web) { await bukaGudang(); if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
   else try { pakaiBank(await (await fetch('bank.json')).json()); } catch { /* automatic questions and prompts still work */ }
   render(); if (F.intro) intro(); else { $('#intro').hidden = true; zoom(true); }
-  connect(); pasang().catch(() => {});
+  connect(); pasang().catch(() => {}); if (web && sess.size) navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the answers when space runs low
   if (web) { const n = navigator.serviceWorker; if (n?.controller) n.addEventListener('controllerchange', () => { siap = true; showSync(); });
     layar.then(() => n?.register('sw.js')).then(r => sw = r).catch(() => {}); return; }
   sample = await window.claude?.use?.('sample') || null; promptUi();

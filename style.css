@@ -81,6 +81,7 @@ body.quiz #main{scroll-padding:80px 0 96px}.fb:focus{outline:0}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
 legend,.lab{padding:0;font-weight:500;margin-bottom:10px;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+::placeholder{color:var(--mut);opacity:1}
 #cek h3{margin-top:18px}
 .chips label,.src label{position:relative;cursor:pointer}
 .chips input,.src input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -98,12 +99,13 @@ textarea{width:100%;min-height:104px;padding:12px 14px;border-radius:var(--r);bo
 #out{min-height:240px;color:var(--mut);background:var(--bg)}
 .form{display:grid;gap:28px;align-content:start}#f{max-width:720px;width:100%;margin:0}#c{max-width:480px}
 .split{display:grid;gap:32px}.split .panel textarea{background:var(--bg)}
-@media(min-width:1100px){.split{grid-template-columns:1fr 1fr;gap:48px;align-items:start}}
+@media(max-width:1099px){.split.tutup>form{display:none}.atur{display:grid;gap:12px;justify-items:start}}
+@media(min-width:1100px){.atur{display:none}.split{grid-template-columns:1fr 1fr;gap:48px;align-items:start}}
 .check{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;min-height:44px;cursor:pointer}
 .check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc)}.check b{font-weight:500}.check small{display:block;font-size:14px;line-height:1.45}
 .stack{display:grid;gap:8px}.back{min-height:44px;gap:4px;width:fit-content}.link{text-decoration:underline var(--acc);text-underline-offset:3px}
 @media(max-width:759px){.syncm{min-height:44px;display:flex;align-items:center}}
-.src input:disabled+span{opacity:.5}
+.src input:disabled+span{color:var(--mut);border-style:dashed;cursor:default}
 
 /* beranda: deretan pilar */
 .cols{display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px}
@@ -137,7 +139,8 @@ textarea{width:100%;min-height:104px;padding:12px 14px;border-radius:var(--r);bo
 .list .g{flex:1;display:grid;gap:2px}.list .i{color:var(--faint)}
 .list b{font-weight:500}
 @media(min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}}
-.score{font-weight:500;white-space:nowrap}
+.score{font-weight:500;white-space:nowrap;text-align:right}.score small{display:block;font-size:14px;font-weight:400}
+@media(max-width:759px){[data-latih=latihan]>section,[data-latih=simulasi]>form{display:none}}@media(min-width:760px){.pilih{display:none}}
 
 /* materi */
 .lesson{display:grid;gap:36px}
@@ -153,7 +156,7 @@ td:first-child{font-weight:500}
 
 /* soal */
 .qhead{position:sticky;top:calc(-20px - var(--st));z-index:2;background:var(--bg);margin:calc(-20px - var(--st)) -16px 0;padding:calc(8px + var(--st)) 16px 0;display:grid;gap:8px}
-.qhead .row{flex-wrap:nowrap}.qhead h1{font:500 15px/1.3 "Hanken Grotesk",system-ui,sans-serif;flex:1}
+.qhead .row{flex-wrap:nowrap}.daftar{padding:0 12px;font-size:15px;flex:none}@media(max-width:400px){.daftar .i{display:none}}.qhead h1{font:500 15px/1.3 "Hanken Grotesk",system-ui,sans-serif;flex:1}
 .prog{height:3px;background:var(--stone);border-radius:2px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transition:transform 300ms var(--ease)}
 .qhead h1 .muted{font-weight:400;font-size:14px}
 .time{font-weight:500;font-size:18px;min-width:60px;text-align:right}.time.low{color:var(--bad)}
@@ -212,7 +215,7 @@ details .d{padding:0 4px 18px 36px;display:grid;gap:8px}
 /* update log */
 .logs{display:grid;gap:20px;max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain}
 .logs h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}.logs ul{padding-left:20px;display:grid;gap:4px}.logs li::marker{color:var(--acc)}
-.setsec{gap:16px}
+.setsec{gap:16px}.setsec .lesson{margin-top:16px}
 .busy .putar{animation:putar 900ms linear infinite}@keyframes putar{to{transform:rotate(1turn)}}
 
 /* a phone on its side, or strong zoom: nothing stays fixed, the question gets the room */
