@@ -235,7 +235,7 @@ function mulaiPsi(id) {
   if (id === 'sendiri') return mulai({ jenis: id, mode: 'simulasi', title: 'Tes MMPI' }, SENDIRI);
   if (id === 'pribadi') return mulai({ jenis: 'pribadi', mode: 'simulasi', title: 'Inventori kepribadian' }, PRIBADI.map(x => ({ ...x, topic: 'pribadi', o: ['Ya', 'Tidak'] })));
   const kapan = {}; for (const s of sess.values()) if (s.jenis === 'sjt') for (const i of s.ids) kapan[i] = Math.max(kapan[i] || 0, s.t); // the longest unseen first
-  const l = SH(SJT).sort((a, b) => (kapan[a.id] || 0) - (kapan[b.id] || 0)).slice(0, id === 'sjt' ? 10 : SJT.length).map(q => acakOpsi({ ...q, topic: 'sjt' }));
+  const l = SH(SJT).sort((a, b) => (kapan[a.id] || 0) - (kapan[b.id] || 0)).slice(0, id === 'sjt' ? 10 : SJT_SIM).map(q => acakOpsi({ ...q, topic: 'sjt' }));
   mulai(id === 'sjt' ? { jenis: 'sjt', title: 'Latihan SJT' } : { jenis: 'sjt', mode: 'simulasi', title: 'Simulasi SJT', sec: SJT_MENIT * 60 }, l);
 }
 const SIM = [
@@ -352,7 +352,7 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
 <section class="stack" data-bag="simulasi"><header class="stack"><h2>Simulasi</h2><p class="muted small">Berwaktu, pembahasan muncul di akhir. Komposisi topik mengikuti materi yang ada</p></header>
 <div class="list two">${SIM.map(x => `<button data-act="sim" data-id="${x.id}"><span class="g"><b>${x.nama}</b><span class="small muted">${x.n} soal, ${x.min} menit${x.s ? `, benar +${x.b}, salah −${-x.s}` : ', tanpa pengurangan nilai'}</span></span>${ic('right')}</button>`).join('')}</div></section>
 <section class="stack" data-bag="psikotes"><header class="stack"><h2>Psikotes</h2><p class="muted small">Terpisah dari TPA: tidak mengisi pilar dan tidak memengaruhi topik terlemah</p></header>
-<div class="list two">${tesMmpi()}${[['sjt', 'Latihan SJT', `10 dari ${SJT.length} situasi, pembahasan setelah tiap jawaban`], ['sjtsim', 'Simulasi SJT', `${SJT.length} situasi, ${SJT_MENIT} menit, nilai 1 sampai 5 tiap jawaban`], ['pribadi', 'Inventori kepribadian', `${PRIBADI.length} pernyataan Ya atau Tidak, mengenal format tes seperti MMPI`], ['negatif', 'Latihan kalimat negatif', '10 soal Benar atau Salah, supaya kata tidak dan jarang tidak menjebak Anda']].map(([id, a, b]) => `<button data-act="psi" data-id="${id}"><span class="g"><b>${a}</b><span class="small muted">${b}</span></span>${ic('right')}</button>`).join('')}<a href="#lessons-sjt"><span class="g"><b>Materi SJT</b><span class="small muted">${MATERI_PSI.sjt.ringkas}</span></span>${ic('right')}</a><a href="#lessons-mmpi"><span class="g"><b>Materi MMPI</b><span class="small muted">${MATERI_PSI.mmpi.ringkas}</span></span>${ic('right')}</a></div></section></div>`;
+<div class="list two">${tesMmpi()}${[['sjt', 'Latihan SJT', `10 dari ${SJT.length} situasi, pembahasan setelah tiap jawaban`], ['sjtsim', 'Simulasi SJT', `${SJT_SIM} dari ${SJT.length} situasi, ${SJT_MENIT} menit, nilai 1 sampai 5 tiap jawaban`], ['pribadi', 'Inventori kepribadian', `${PRIBADI.length} pernyataan Ya atau Tidak, mengenal format tes seperti MMPI`], ['negatif', 'Latihan kalimat negatif', '10 soal Benar atau Salah, supaya kata tidak dan jarang tidak menjebak Anda']].map(([id, a, b]) => `<button data-act="psi" data-id="${id}"><span class="g"><b>${a}</b><span class="small muted">${b}</span></span>${ic('right')}</button>`).join('')}<a href="#lessons-sjt"><span class="g"><b>Materi SJT</b><span class="small muted">${MATERI_PSI.sjt.ringkas}</span></span>${ic('right')}</a><a href="#lessons-mmpi"><span class="g"><b>Materi MMPI</b><span class="small muted">${MATERI_PSI.mmpi.ringkas}</span></span>${ic('right')}</a></div></section></div>`;
   },
   prompt() {
     return `<div class="page"><header><h1>Prompt</h1><p class="muted">Mengubah hasil Anda menjadi prompt rinci untuk kuis atau simulasi berikutnya. Tempel ke AI mana pun, lalu bawa balasannya kembali ke sini</p></header>
@@ -501,7 +501,7 @@ let dijawab = 0; // a double Enter must not skip the explanation
 const ACT = {
   psi({ id }) {
     if (['sjt', 'negatif'].includes(id)) return mulaiPsi(id);
-    id === 'sjtsim' ? tanya('Simulasi SJT', `<p class="muted">${SJT.length} situasi dalam ${SJT_MENIT} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, '<button class="btn" data-act="psigo" data-id="sjtsim">Mulai simulasi</button>')
+    id === 'sjtsim' ? tanya('Simulasi SJT', `<p class="muted">${SJT_SIM} situasi dalam ${SJT_MENIT} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, '<button class="btn" data-act="psigo" data-id="sjtsim">Mulai simulasi</button>')
       : tanya('Inventori kepribadian', '<p class="muted">Ini bukan MMPI dan bukan alat diagnosis. Jawab sesuai keadaan Anda sekarang. Tidak ada jawaban benar atau salah, dan tidak ada batas waktu</p><p class="muted">Jika sinkronisasi menyala, jawabannya ikut tersimpan di repositori pribadi Anda</p>', '<button class="btn" data-act="psigo" data-id="pribadi">Mulai</button>');
   },
   async mmpi() { // goes on with an unfinished test, else starts one. Only the first time asks for the statements

@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.21', '2 Jan 2027', ['SJT: 60 new situations, 90 in total', 'The SJT simulation now has 45 situations in 41 minutes, like the TKP part of the SKD']],
   ['2.20', '2 Jan 2027', ['MMPI results: Buat prompt AI is now at the top']],
   ['2.19', '2 Jan 2027', ['MMPI results: Buat prompt AI makes a prompt with your scores to copy into Claude, ChatGPT or Gemini']],
   ['2.18', '2 Jan 2027', ['Tes MMPI uses your new question book and scoring workbook', 'Results show the full profile: 3 validity and 10 clinical scales with T-scores and the meaning of each', 'The AI prompt and the T-score form are gone']],
