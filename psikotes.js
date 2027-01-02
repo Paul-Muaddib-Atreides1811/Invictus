@@ -668,7 +668,7 @@ const artiKata = t => [...new Set(t.toLowerCase().match(/\p{L}+/gu) || [])].filt
 // skor.s: {k, n, y, t, p, T, r, a} per scale. y, t, T and r hold two lists, for men and women: items scored on Ya, on Tidak, T per raw score, [mean, SD] to compare with.
 // d (MMPI-2, VRIN and TRIN): [item, answer, item, answer, points] per pair, on top of b points. g: 'v' validity, 'k' clinical, 'i' content. skor.e: 2 = MMPI-2
 // p: points added per raw K. a: [['>', 70, text], …, text], the first that fits
-const sahSkor = x => Array.isArray(x?.s) && x.s.some(s => s?.k === 'K') && x.s.every(s => typeof s?.k === 'string' && typeof s.n === 'string' && [s.y, s.t, s.T, s.r].every(l => l?.length === 2 && l.every(Array.isArray)) && s.T.every(l => l.length) && Array.isArray(s.p) && Array.isArray(s.a) && s.a.length);
+const sahSkor = x => Array.isArray(x?.s) && x.s.some(s => s?.k === 'K') && x.s.every(s => typeof s?.k === 'string' && typeof s.n === 'string' && [s.y, s.t, s.T, s.r].every(l => l?.length === 2 && l.every(Array.isArray)) && s.T.every(l => l.length) && [...s.y, ...s.t, ...s.T, ...s.r, s.p, ...(s.d || []), [s.b || 0]].every(l => Array.isArray(l) && l.every(Number.isFinite)) && Array.isArray(s.p) && Array.isArray(s.a) && s.a.length);
 function profilMmpi(skor, jawab, jk) { // jawab: {number: 0 Ya, 1 Tidak}, jk: 0 men, 1 women
   const mentah = s => s.y[jk].filter(n => jawab[n] === 0).length + s.t[jk].filter(n => jawab[n] === 1).length + (s.d || []).filter(([a, x, c, y]) => jawab[a] === x && jawab[c] === y).reduce((j, x) => j + x[4], s.b || 0), k = mentah(skor.s.find(s => s.k === 'K'));
   return skor.s.map(s => {

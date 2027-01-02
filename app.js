@@ -147,10 +147,19 @@ const sidik = l => { let h = 0; for (const c of JSON.stringify(l)) h = (h * 31 +
 const muatSendiri = () => { [SENDIRI, DUA] = ['', 2].map(e => { const a = bacaSendiri(e), h = a.h || sidik(a.l); return a.l.map(([n, t]) => ({ id: `sendiri-${h}-${n}`, topic: 'sendiri', q: t, o: ['+ (sesuai)', '− (tidak sesuai)'], k: 0, n })); }); for (const q of [...SENDIRI, ...DUA]) byId[q.id] = q; };
 // The file holds [[number, text], …], or {h, l} after a correction: h is the fingerprint of the first version, so the ids and the answers stay.
 // It fills an empty device and corrects its own earlier version, or a pasted list that is mostly the same. Another list, or one deleted here ('[]'), is never replaced
+const sahDaftar = l => Array.isArray(l) && l.length > 1 && l.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string');
+// A file somebody was given: {tes: [test, …]} or one test, each {h, l, skor}. Fills only what is empty here, so no answers lose their statements
+function bukaMmpi(teks) {
+  let j; try { j = JSON.parse(teks); } catch { /* the check below says it */ }
+  const l = [].concat(j?.tes || j); if (!l.every(a => sahDaftar(a?.l) && /^\w+$/.test(a.h) && sahSkor(a.skor))) throw Error('Ini bukan file MMPI dari Invictus');
+  for (const { h, l: soal, skor } of l) { const e = skor.e === 2 ? 2 : ''; if (bacaSendiri(e).l.length) continue; try { localStorage['invictus-sendiri' + e] = JSON.stringify({ h, l: soal, skor }); } catch { throw Error('Penyimpanan perangkat ini penuh'); } }
+  muatSendiri();
+}
+const PILIH_FILE = '<button class="ghost" data-act="bukammpi">Buka file MMPI</button><input type="file" id="filemmpi" accept=".json,application/json" aria-label="File MMPI" hidden>';
 const dilihat = {};
 async function muatMmpi(versi, e = '') {
   const tempat = 'invictus-sendiri' + e, ada = localStorage[tempat], kini = bacaSendiri(e); if (!cfg.token || ada && (!kini.l.length || !versi || versi === kini.v || versi === dilihat[e])) return;
-  const x = await isi(cfg, e ? MMPI2_FILE : MMPI_FILE), a = Array.isArray(x) ? { l: x } : x; if (localStorage[tempat] !== ada || !Array.isArray(a?.l) || a.l.length < 2 || !a.l.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string')) return;
+  const x = await isi(cfg, e ? MMPI2_FILE : MMPI_FILE), a = Array.isArray(x) ? { l: x } : x; if (localStorage[tempat] !== ada || !sahDaftar(a?.l)) return;
   const punya = ada && (kini.h || sidik(kini.l)), mirip = ada && kini.l.length === a.l.length && a.l.every(([n], i) => n === kini.l[i][0]) && a.l.filter(([, t], i) => t === kini.l[i][1]).length >= .5 * a.l.length;
   let h = typeof a.h === 'string' && /^\w+$/.test(a.h) ? a.h : sidik(a.l); dilihat[e] = versi; if (ada && punya !== h) { if (!mirip) return; h = punya; }
   localStorage[tempat] = JSON.stringify({ h, l: a.l, skor: sahSkor(a.skor) ? a.skor : undefined, v: versi }); muatSendiri(); segar();
@@ -511,12 +520,13 @@ const ACT = {
     if (s) return location.hash = 'session-' + s.id;
     const e = id === '2' ? 2 : '', judul = e ? 'Tes MMPI-2' : 'Tes MMPI'; let salah = '';
     if (!(e ? DUA : SENDIRI).length && cfg.token && !localStorage['invictus-sendiri' + e]) { const h = location.hash, d = $('#dlg'); tanya(judul, '<p class="muted" id="muat" role="status">Memuat soal…</p>', ''); try { await muatMmpi('', e); } catch (x) { salah = x.message || 'Tidak ada koneksi'; /* no such file, or offline: paste instead */ } if (!d.open || !$('#muat') || location.hash !== h) return; d.close(); }
-    if (e) return DUA.length ? mulaiPsi('mmpi2') : tanya(judul, `<p class="muted">${cfg.token ? 'Soal MMPI-2 belum bisa dimuat dari repositori pribadi Anda. Periksa koneksi, lalu coba lagi' + (salah ? `</p><p class="small muted">${esc(salah)}` : '') : 'Soal MMPI-2 tersimpan di repositori pribadi Anda. Hubungkan Sync di Settings pada perangkat ini, lalu buka lagi tes ini'}</p>`, '<a class="btn" href="#settings">Buka Settings</a>', 'Tutup');
+    if (e) return DUA.length ? mulaiPsi('mmpi2') : tanya(judul, `<p class="muted">${cfg.token ? 'Soal MMPI-2 belum bisa dimuat dari repositori pribadi Anda. Periksa koneksi, lalu coba lagi' + (salah ? `</p><p class="small muted">${esc(salah)}` : '') : 'Soal MMPI-2 tersimpan di repositori pribadi Anda. Hubungkan Sync di Settings pada perangkat ini, lalu buka lagi tes ini. Atau, jika Anda diberi file MMPI, buka di sini'}</p><p class="err" id="terr" role="alert"></p>`, '<a class="btn" href="#settings">Buka Settings</a>' + PILIH_FILE, 'Tutup');
     SENDIRI.length ? mulaiPsi('sendiri') : ACT.tempelpsi();
   },
   norma(d) { localStorage['invictus-jk'] = d.id; render(true); },
   promptmmpi() { tanya('Prompt analisis MMPI', `<p class="muted">Salin, lalu tempel ke Claude, ChatGPT, atau Gemini. Isinya skor dan pola jawaban Anda, tanpa nama dan tanpa teks pernyataan</p><label class="vh" for="out">Prompt analisis</label><textarea id="out" readonly>${esc(promptHasil)}</textarea><p class="small muted" id="cst" role="status"></p>`, `<button class="btn" data-act="salin">Salin prompt</button>${navigator.share ? '<button class="ghost" data-act="bagikan">Bagikan</button>' : ''}`, 'Tutup'); },
-  tempelpsi() { tanya('Tes MMPI', '<p class="muted">' + (cfg.token ? '' : 'Jika Anda sudah menyimpan soal di repositori pribadi, hubungkan Sync di Settings dan soalnya dimuat sendiri. Atau tempel di sini: ') + 'Buka PDF soal Anda, pilih semua teks, salin, lalu tempel. Cukup sekali. Teks yang ditempel hanya disimpan di perangkat ini. Jika sinkronisasi menyala, hanya nomor dan jawaban yang ikut tersimpan di repositori pribadi Anda</p><label class="vh" for="tempelan">Daftar pernyataan bernomor</label><textarea id="tempelan" placeholder="1. Pernyataan pertama"></textarea><p class="err" id="terr" role="alert"></p>', '<button class="btn" data-act="simpanpsi">Mulai tes</button>' + (SENDIRI.length ? '<button class="ghost bahaya" data-act="lupakan">Hapus pernyataan</button>' : '')); },
+  tempelpsi() { tanya('Tes MMPI', '<p class="muted">' + (cfg.token ? '' : 'Jika Anda sudah menyimpan soal di repositori pribadi, hubungkan Sync di Settings dan soalnya dimuat sendiri. Jika Anda diberi file MMPI, buka file itu. Atau tempel di sini: ') + 'Buka PDF soal Anda, pilih semua teks, salin, lalu tempel. Cukup sekali. Teks yang ditempel hanya disimpan di perangkat ini. Jika sinkronisasi menyala, hanya nomor dan jawaban yang ikut tersimpan di repositori pribadi Anda</p><label class="vh" for="tempelan">Daftar pernyataan bernomor</label><textarea id="tempelan" placeholder="1. Pernyataan pertama"></textarea><p class="err" id="terr" role="alert"></p>', '<button class="btn" data-act="simpanpsi">Mulai tes</button>' + (SENDIRI.length ? '' : PILIH_FILE) + (SENDIRI.length ? '<button class="ghost bahaya" data-act="lupakan">Hapus pernyataan</button>' : '')); },
+  bukammpi() { $('#filemmpi').click(); },
   simpanpsi() {
     const l = bacaPernyataan($('#tempelan').value); if (l.length < 2) return $('#terr').textContent = 'Tidak ada daftar bernomor di teks ini. Setiap pernyataan perlu diawali nomor, misalnya 1.';
     try { localStorage['invictus-sendiri'] = JSON.stringify(l); } catch { return $('#terr').textContent = 'Penyimpanan perangkat ini penuh'; }
@@ -606,7 +616,12 @@ document.addEventListener('input', e => {
   if (t.name === 'src') formUi(); else if (t.name === 'reply') hitung(); else if (t.closest('#p')) { promptUi(); $('#cst').textContent = ''; }
 });
 document.addEventListener('change', async e => {
-  const t = e.target, f = t.id === 'berkas' && t.files[0]; if (!f) return; t.value = ''; let m;
+  const t = e.target;
+  if (t.id === 'filemmpi' && t.files[0]) {
+    const f = t.files[0]; t.value = ''; try { bukaMmpi(await f.text()); } catch (x) { const k = $('#terr'); if (k) k.textContent = x.message; return; }
+    return tanya('File MMPI terbuka', '<p class="muted">Tes ini tersimpan di perangkat ini dan selalu ada di Home. Jawaban Anda tidak dikirim ke pemberi file</p>', [[SENDIRI, 'sendiri', 'MMPI'], [DUA, 'mmpi2', 'MMPI-2']].filter(x => x[0].length).map(([, id, n]) => `<button class="btn" data-act="psigo" data-id="${id}">Mulai Tes ${n}</button>`).join(''), 'Nanti');
+  }
+  const f = t.id === 'berkas' && t.files[0]; if (!f) return; t.value = ''; let m;
   try { const [n, buruk] = pulihkan(await f.text()); m = (n ? `${n} sessions restored` : 'Nothing new in this backup') + (buruk ? `. ${buruk} damaged sessions left out` : ''); if (page() === 'settings') render(true); } catch (x) { m = x.message; }
   if (page() === 'settings') $('#bst').textContent = m;
 });
