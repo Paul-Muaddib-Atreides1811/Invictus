@@ -1,5 +1,5 @@
 // Sync for the web app: one JSON file in the learner's own private GitHub repository, the same approach as Osteon and OrthoLens.
-const CLOUD_FILE = 'invictus-sync.json', BANK_FILE = 'invictus-bank.json';
+const CLOUD_FILE = 'invictus-sync.json', BANK_FILE = 'invictus-bank.json', MMPI_FILE = 'invictus-mmpi.json'; // [[number, text], …], the owner's own statements
 // a, b: {s: {id: session}, g: {id: time deleted}}. A deleted session stays deleted. Of two copies the newest wins, but a mock test
 // finished by hand (fin) beats an open copy, and answers given to a practice quiz on either device are kept.
 function satukan(a, b) { // returns a itself when b adds nothing
@@ -38,7 +38,7 @@ async function sinkron(cfg, local, ubah) {
   const kirim = new Set([...ubah].map(berkas)); if (typeof local.sha !== 'object') local = { ...local, sha: {} };
   for (let i = 0; ; i++) {
     const r = await gh(cfg, '/contents/', { pass: [404] }), list = r.ok ? await r.json() : (await gh(cfg, ''), []);
-    const ada = Object.fromEntries(list.filter(x => /^invictus-sync(-[\w-]+)?\.json$/.test(x.name)).map(x => [x.name, x.sha])), bk = list.find(x => x.name === BANK_FILE), out = { ...local, sha: { ...local.sha } }, far = {};
+    const ada = Object.fromEntries(list.filter(x => /^invictus-sync(-[\w-]+)?\.json$/.test(x.name)).map(x => [x.name, x.sha])), bk = list.find(x => x.name === BANK_FILE), out = { ...local, sha: { ...local.sha }, mmpi: list.some(x => x.name === MMPI_FILE) }, far = {};
     if (bk && bk.sha !== local.bank) { const a = await isi(cfg, BANK_FILE); if (Array.isArray(a)) { out.soal = a; out.bank = bk.sha; } else out.pesan = RUSAK(BANK_FILE); }
     const tarik = l => Promise.all(l.filter(n => ada[n] && !far[n]).map(async n => { const x = await isi(cfg, n); if (!x) throw Error(RUSAK(n)); far[n] = x; Object.assign(out, gabung(out, x)); out.sha[n] = ada[n]; }));
     await tarik(Object.keys(ada).filter(n => ada[n] !== local.sha[n]));

@@ -129,6 +129,7 @@ async function cloud() {
     keep(); cfg.last = Date.now(); write('invictus-cloud', cfg); syncState = 'ok'; syncErr = out.pesan || ''; gagal = 0;
     if (out.soal) { bankSha = out.bank; write('invictus-bank', { sha: bankSha, q: out.soal }); pakaiBank(out.soal); }
     if (ch || out.soal) segar();
+    if (out.mmpi) muatMmpi().catch(() => {}); // tried again at the next sync
   } catch (e) { syncState = 'err'; syncErr = e.message || 'Sync did not work'; if (c === cfg && e.ulangi) nanti(Math.min(6e5, 15000 * 2 ** gagal++)); }
   finally { busy = false; showSync(); if (c !== cfg) nanti(0); } // connected again meanwhile: start over with the new settings
   if (syncState === 'ok' && (dirty.size || gone.size)) nanti(20000);
@@ -138,9 +139,15 @@ const segar = async () => { await layar; if (page() === 'session' && !cur()) $('
 const sahSoal = q => !!q && typeof q.id === 'string' && Object.hasOwn(NAMA, q.topic) && (q.topic !== 'sjt' || (Array.isArray(q.w) && q.w.length === q.o?.length && q.w.every(Number.isInteger))) && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length <= HURUF.length && q.o[q.k] !== undefined && (!q.t || (Array.isArray(q.t) && q.t.every(Array.isArray)));
 let cacat = 0; // questions left out of the bank
 // a question with a fault is not asked any more, but saved sessions that used it still open
-// statements from the user's own file: the text stays in this browser. Sessions hold only numbers and answers, so it is never synced or in a backup
+// statements from the user's own file: pasted, or read from the private repository. Sessions hold only numbers and answers, and the app never uploads the text
 let SENDIRI = [];
 const muatSendiri = () => { let l = []; try { l = JSON.parse(localStorage['invictus-sendiri'] || '[]'); } catch {} let h = 0; for (const c of JSON.stringify(l)) h = (h * 31 + c.charCodeAt(0)) >>> 0; SENDIRI = l.map(([n, t]) => ({ id: `sendiri-${h.toString(36)}-${n}`, topic: 'sendiri', q: t, o: ['Ya', 'Tidak'], k: 0, n })); for (const q of SENDIRI) byId[q.id] = q; };
+// a list already here, or deleted here ('[]'), is never replaced
+async function muatMmpi() {
+  if (localStorage['invictus-sendiri'] || !cfg.token) return;
+  const a = await isi(cfg, MMPI_FILE); if (localStorage['invictus-sendiri'] || !Array.isArray(a) || a.length < 2 || !a.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string')) return;
+  localStorage['invictus-sendiri'] = JSON.stringify(a); muatSendiri(); segar();
+}
 const pakaiBank = a => { const l = a.filter(sahSoal); byId = {}; for (const q of l) byId[q.id] = q; muatSendiri(); BANK = l.filter(q => !bentuk(q).length); cacat = a.length - BANK.length; };
 const STATUS = { ok: 'jawaban terverifikasi', ai: 'jawaban belum terverifikasi', manual: 'sudah Anda periksa' }, sumber = q => esc(q.src) + (Object.hasOwn(STATUS, q.st) ? ', ' + STATUS[q.st] : '');
 async function connect() {
@@ -292,7 +299,7 @@ function pilar(t, m, n) {
 <rect class="${full}" x="3" y="2" width="50" height="7"/><rect class="${full}" x="9" y="11" width="38" height="4"/><rect class="s" x="12" y="17" width="32" height="104"/>${h ? `<rect class="f" x="12" y="${121 - h}" width="32" height="${h}"/>` : ''}
 <path class="g" d="M20 17v104M28 17v104M36 17v104"/><rect class="s" x="9" y="123" width="38" height="4"/><rect class="s" x="3" y="129" width="50" height="7"/></svg><span><b>${TOPIK[t]}</b><br><i>${m.n ? `${m.ok} dari ${dari}` : 'Belum mulai'}</i></span></a>`;
 }
-const tesMmpi = () => `<button data-act="mmpi"><span class="g"><b>Tes MMPI</b><span class="small muted">${SENDIRI.length ? `${SENDIRI.length} pernyataan, Ya atau Tidak. Prompt laporan muncul setelah selesai` : 'Tempel PDF soal Anda sekali, lalu langsung mulai'}</span></span>${ic('right')}</button>`;
+const tesMmpi = () => `<button data-act="mmpi"><span class="g"><b>Tes MMPI</b><span class="small muted">${SENDIRI.length ? `${SENDIRI.length} pernyataan, Ya atau Tidak. Prompt laporan muncul setelah selesai` : 'Ya atau Tidak. Prompt laporan muncul setelah selesai'}</span></span>${ic('right')}</button>`;
 const radio = (name, list, v) => `<div class="chips">${list.map(([k, t]) => `<label><input type="radio" name="${name}" id="${name}-${k || 'all'}" value="${k}"${v === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const hari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 const barisSesi = s => { const r = nilai(s), p = s.jenis === 'sjt' && poinSjt(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${s.mode === 'simulasi' && !/simulasi/i.test(s.title) ? 'Simulasi. ' : ''}${tgl(s.t)}</span></span>${!s.done ? '' : ['pribadi', 'sendiri'].includes(s.jenis) ? '<span class="score">Selesai</span>' : `<span class="score">${p ? p.join('/') : `${r.b}/${r.n}`}${r.n ? `<small class="muted">${p ? 'poin' : persen(r.b, r.n)}</small>` : ''}</span>`}${ic('right')}</a>`; };
@@ -486,9 +493,11 @@ const ACT = {
     id === 'sjtsim' ? tanya('Simulasi SJT', `<p class="muted">${SJT.length} situasi dalam ${SJT_MENIT} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, '<button class="btn" data-act="psigo" data-id="sjtsim">Mulai simulasi</button>')
       : tanya('Inventori kepribadian', '<p class="muted">Ini bukan MMPI dan bukan alat diagnosis. Jawab sesuai keadaan Anda sekarang. Tidak ada jawaban benar atau salah, dan tidak ada batas waktu</p><p class="muted">Jika sinkronisasi menyala, jawabannya ikut tersimpan di repositori pribadi Anda</p>', '<button class="btn" data-act="psigo" data-id="pribadi">Mulai</button>');
   },
-  mmpi() { // goes on with an unfinished test, else starts one. Only the first time asks for the statements
+  async mmpi() { // goes on with an unfinished test, else starts one. Only the first time asks for the statements
     const s = [...sess.values()].filter(s => s.jenis === 'sendiri' && !s.done && s.ids.every(id => byId[id])).sort((a, b) => b.t - a.t)[0];
-    if (s) location.hash = 'session-' + s.id; else SENDIRI.length ? mulaiPsi('sendiri') : ACT.tempelpsi();
+    if (s) return location.hash = 'session-' + s.id;
+    if (!SENDIRI.length && cfg.token && !localStorage['invictus-sendiri']) { const h = location.hash, d = $('#dlg'); tanya('Tes MMPI', '<p class="muted" id="muat" role="status">Memuat soal…</p>', ''); try { await muatMmpi(); } catch { /* no such file, or offline: paste instead */ } if (!d.open || !$('#muat') || location.hash !== h) return; d.close(); }
+    SENDIRI.length ? mulaiPsi('sendiri') : ACT.tempelpsi();
   },
   interpretasi() { // nothing typed here is stored
     tanya('Interpretasi hasil MMPI', `<p class="muted">Aplikasi ini menyusun prompt, lalu AI pilihan Anda menulis laporannya. Isian ini tidak disimpan. Jangan tulis nama atau nomor identitas, dan jangan tempel pernyataan tesnya</p><fieldset><legend>Edisi tes</legend>${radio('edisi', Object.entries(EDISI).map(([k, [n]]) => [k, n]), 'lain')}</fieldset><fieldset><legend>Jenis data</legend>${radio('datammpi', Object.entries(DATA_MMPI).map(([k, [n]]) => [k, n]), 't')}</fieldset><div><label for="orang">Usia, jenis kelamin, norma, dan tujuan tes</label><input id="orang" autocomplete="off" placeholder="25 tahun, perempuan, norma Indonesia, seleksi kerja"></div><div><label for="tempelan">Hasil tes</label><textarea id="tempelan" placeholder="L 52, F 48, K 55, Hs 50, D 54"></textarea></div><p class="err" id="terr" role="alert"></p>`, '<button class="btn" data-act="susunmmpi">Buat prompt</button>');
@@ -498,13 +507,13 @@ const ACT = {
     if (!data.trim() || ['t', 'mentah'].includes(jenis) && !/\d/.test(data)) return $('#terr').textContent = data.trim() ? 'Tulis angka skornya, misalnya L 52, F 48' : 'Isi hasil tes dahulu';
     tanya('Prompt laporan siap', `<p class="muted">${['t', 'laporan'].includes(jenis) ? 'Laporan dari AI bukan diagnosis. Bahas hasilnya dengan psikolog' : 'Data ini tidak memuat T-score, jadi AI diminta menyatakan bahwa penafsiran baku tidak dapat dibuat'}</p><label class="vh" for="out">Prompt laporan</label><textarea id="out" readonly>${esc(promptMmpi({ edisi: v('edisi'), jenis, orang: $('#orang').value, data }))}</textarea><p class="small muted" id="cst" role="status"></p>`, `<button class="btn" data-act="salin">Salin prompt</button>${navigator.share ? '<button class="ghost" data-act="bagikan">Bagikan</button>' : ''}`, 'Tutup');
   },
-  tempelpsi() { tanya('Tes MMPI', '<p class="muted">Buka PDF soal Anda, pilih semua teks, salin, lalu tempel di sini. Cukup sekali. Teksnya hanya disimpan di perangkat ini. Jika sinkronisasi menyala, hanya nomor dan jawaban yang ikut tersimpan di repositori pribadi Anda</p><label class="vh" for="tempelan">Daftar pernyataan bernomor</label><textarea id="tempelan" placeholder="1. Pernyataan pertama"></textarea><p class="err" id="terr" role="alert"></p>', '<button class="btn" data-act="simpanpsi">Mulai tes</button>' + (SENDIRI.length ? '<button class="ghost bahaya" data-act="lupakan">Hapus pernyataan</button>' : '')); },
+  tempelpsi() { tanya('Tes MMPI', '<p class="muted">' + (cfg.token ? '' : 'Jika Anda sudah menyimpan soal di repositori pribadi, hubungkan Sync di Settings dan soalnya dimuat sendiri. Atau tempel di sini: ') + 'Buka PDF soal Anda, pilih semua teks, salin, lalu tempel. Cukup sekali. Teks yang ditempel hanya disimpan di perangkat ini. Jika sinkronisasi menyala, hanya nomor dan jawaban yang ikut tersimpan di repositori pribadi Anda</p><label class="vh" for="tempelan">Daftar pernyataan bernomor</label><textarea id="tempelan" placeholder="1. Pernyataan pertama"></textarea><p class="err" id="terr" role="alert"></p>', '<button class="btn" data-act="simpanpsi">Mulai tes</button>' + (SENDIRI.length ? '<button class="ghost bahaya" data-act="lupakan">Hapus pernyataan</button>' : '')); },
   simpanpsi() {
     const l = bacaPernyataan($('#tempelan').value); if (l.length < 2) return $('#terr').textContent = 'Tidak ada daftar bernomor di teks ini. Setiap pernyataan perlu diawali nomor, misalnya 1.';
     try { localStorage['invictus-sendiri'] = JSON.stringify(l); } catch { return $('#terr').textContent = 'Penyimpanan perangkat ini penuh'; }
     muatSendiri(); $('#dlg').close(); mulaiPsi('sendiri');
   },
-  lupakan() { for (const q of SENDIRI) delete byId[q.id]; localStorage.removeItem('invictus-sendiri'); localStorage.removeItem('invictus-acuan'); SENDIRI = []; $('#dlg').close(); render(true); },
+  lupakan() { for (const q of SENDIRI) delete byId[q.id]; localStorage['invictus-sendiri'] = '[]'; localStorage.removeItem('invictus-acuan'); SENDIRI = []; $('#dlg').close(); render(true); },
   psigo({ id }) { $('#dlg').close(); mulaiPsi(id); },
   cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = buatSet(10, i => t || TOPIK_GEN[i % TOPIK_GEN.length]); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
   ulang() { mulai({ title: 'Ulangi yang salah', ...(s.jenis ? { jenis: s.jenis } : {}) }, SH(stats().wrong.map(x => x.q)).slice(0, 20)); },

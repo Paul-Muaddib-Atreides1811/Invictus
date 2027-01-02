@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.15', '2 Jan 2027', ['Tes MMPI starts without pasting: with Sync connected, your questions load from your private repository']],
   ['2.14', '2 Jan 2027', ['Tes MMPI: one button on Home. Take the test, then copy the report prompt at the top of your result', 'Removed the comparison with another answer file']],
   ['2.13', '2 Jan 2027', ['MMPI results: turn official T-scores or a report into a full interpretation prompt for an AI. Nothing you type there is stored']],
   ['2.12', '2 Jan 2027', ['MMPI preparation: a plan in the lesson, and a drill for negative sentences with an explanation for every answer', 'Your own statements: results show your pace next to the usual 60 to 90 minutes']],
