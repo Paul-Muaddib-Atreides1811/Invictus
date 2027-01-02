@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.23', '2 Jan 2027', ['Tes MMPI-2 is always visible and loads its questions when you tap it. No sync needed first', 'Fixed: the repeat button for wrong answers on Home did nothing']],
   ['2.22', '2 Jan 2027', ['MMPI-2: a second test beside the MMPI, with validity, clinical and content scales. It loads from your private repository after a sync', 'The AI prompt now follows the edition you took']],
   ['2.21', '2 Jan 2027', ['SJT: 60 new situations, 90 in total', 'The SJT simulation now has 45 situations in 41 minutes, like the TKP part of the SKD']],
   ['2.20', '2 Jan 2027', ['MMPI results: Buat prompt AI is now at the top']],

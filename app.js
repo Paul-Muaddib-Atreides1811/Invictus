@@ -307,7 +307,7 @@ function pilar(t, m, n) {
 <rect class="${full}" x="3" y="2" width="50" height="7"/><rect class="${full}" x="9" y="11" width="38" height="4"/><rect class="s" x="12" y="17" width="32" height="104"/>${h ? `<rect class="f" x="12" y="${121 - h}" width="32" height="${h}"/>` : ''}
 <path class="g" d="M20 17v104M28 17v104M36 17v104"/><rect class="s" x="9" y="123" width="38" height="4"/><rect class="s" x="3" y="129" width="50" height="7"/></svg><span><b>${TOPIK[t]}</b><br><i>${m.n ? `${m.ok} dari ${dari}` : 'Belum mulai'}</i></span></a>`;
 }
-const tesMmpi = () => `<button data-act="mmpi"><span class="g"><b>Tes MMPI</b><span class="small muted">${SENDIRI.length ? `${SENDIRI.length} pernyataan. Skor dan profil muncul setelah selesai` : 'Skor dan profil muncul setelah selesai'}</span></span>${ic('right')}</button>${DUA.length ? `<button data-act="mmpi" data-id="2"><span class="g"><b>Tes MMPI-2</b><span class="small muted">${DUA.length} pernyataan. Skor dan profil muncul setelah selesai</span></span>${ic('right')}</button>` : ''}`;
+const tesMmpi = () => [['MMPI', SENDIRI, ''], ['MMPI-2', DUA, ' data-id="2"']].map(([n, l, id]) => `<button data-act="mmpi"${id}><span class="g"><b>Tes ${n}</b><span class="small muted">${l.length ? `${l.length} pernyataan. ` : ''}Skor dan profil muncul setelah selesai</span></span>${ic('right')}</button>`).join('');
 const radio = (name, list, v) => `<div class="chips">${list.map(([k, t]) => `<label><input type="radio" name="${name}" id="${name}-${k || 'all'}" value="${k}"${v === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const hari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
 const barisSesi = s => { const r = nilai(s), p = s.jenis === 'sjt' && poinSjt(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${s.mode === 'simulasi' && !/simulasi/i.test(s.title) ? 'Simulasi. ' : ''}${tgl(s.t)}</span></span>${!s.done ? '' : ['pribadi', 'sendiri'].includes(s.jenis) ? '<span class="score">Selesai</span>' : `<span class="score">${p ? p.join('/') : `${r.b}/${r.n}`}${r.n ? `<small class="muted">${p ? 'poin' : persen(r.b, r.n)}</small>` : ''}</span>`}${ic('right')}</a>`; };
@@ -334,7 +334,7 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
     const t = rest();
     const blok = b => typeof b === 'string' ? `<p>${rich(b)}</p>` : Array.isArray(b) ? `<ul>${b.map(x => `<li>${rich(x)}</li>`).join('')}</ul>` : b.t ? `<table>${b.t.map(r => `<tr>${r.map(c => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</table>` : `<div class="eg"><p>${rich(b.q)}</p><p>${rich(b.x)}</p></div>`;
     if (Object.hasOwn(MATERI_PSI, t)) { const x = MATERI_PSI[t]; return `<div class="page narrow"><header>${back('lessons', 'Lessons')}<h1>${x.nama}</h1><p class="muted">${x.ringkas}</p></header>
-<div class="row">${t === 'sjt' ? '<button class="btn" data-act="psi" data-id="sjt">Latihan 10 soal</button><button class="ghost" data-act="psi" data-id="sjtsim">Simulasi</button>' : `<button class="btn" data-act="mmpi">Tes MMPI</button>${DUA.length ? '<button class="btn" data-act="mmpi" data-id="2">Tes MMPI-2</button>' : ''}<button class="ghost" data-act="psi" data-id="negatif">Latih kalimat negatif</button>${SENDIRI.length ? '<button class="ghost" data-act="tempelpsi">Ganti pernyataan</button>' : ''}`}</div>
+<div class="row">${t === 'sjt' ? '<button class="btn" data-act="psi" data-id="sjt">Latihan 10 soal</button><button class="ghost" data-act="psi" data-id="sjtsim">Simulasi</button>' : `<button class="btn" data-act="mmpi">Tes MMPI</button><button class="btn" data-act="mmpi" data-id="2">Tes MMPI-2</button><button class="ghost" data-act="psi" data-id="negatif">Latih kalimat negatif</button>${SENDIRI.length ? '<button class="ghost" data-act="tempelpsi">Ganti pernyataan</button>' : ''}`}</div>
 <div class="lesson">${x.isi.map(s => `<section><h2>${s.h}</h2>${s.b.map(blok).join('')}</section>`).join('')}<section><h2>Sumber</h2><ul>${x.sumber.map(([n, u]) => `<li>${u ? `<a class="link" href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>` : n}</li>`).join('')}</ul></section></div></div>`; }
     if (!Object.hasOwn(MATERI, t)) return `<div class="page"><header><h1>Lessons</h1><p class="muted">Rumus, pola, dan cara mengerjakan tiap topik</p></header><div class="list two">${TOPS.map(t => `<a href="#lessons-${t}"><span class="g"><b>${TOPIK[t]}</b><span class="small muted">${RINGKAS[t]}</span></span>${ic('right')}</a>`).join('')}</div>
 <section class="stack"><h2>Psikotes</h2><div class="list two">${Object.entries(MATERI_PSI).map(([t, x]) => `<a href="#lessons-${t}"><span class="g"><b>${x.nama}</b><span class="small muted">${x.ringkas}</span></span>${ic('right')}</a>`).join('')}</div></section></div>`;
@@ -498,7 +498,7 @@ function promptUi() {
 // the safe choice has the focus, so a stray Enter neither hands in a test nor deletes anything
 function tanya(judul, isi, tombol, batal = 'Batal') { const d = $('#dlg'); d.innerHTML = `<div class="in"><h2 id="dlgt">${judul}</h2>${isi}<div class="row">${tombol}<button class="ghost" data-act="tutup">${batal}</button></div></div>`; if (!d.open) d.showModal(); (d.querySelector('[aria-current]') || d.querySelector('[data-act=tutup]')).focus(); }
 
-$('#dlg').addEventListener('click', e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); }); // a tap outside closes it, the same as Batal
+$('#dlg').addEventListener('click', e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target.closest('a[href^="#"]') || e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); }); // a tap outside closes it, the same as Batal
 let dijawab = 0; // a double Enter must not skip the explanation
 const ACT = {
   psi({ id }) {
@@ -509,8 +509,9 @@ const ACT = {
   async mmpi({ id }) { // goes on with an unfinished test, else starts one. Only the first time asks for the statements
     const s = [...sess.values()].filter(s => s.jenis === 'sendiri' && !s.done && (s.title === 'Tes MMPI-2') === (id === '2') && s.ids.every(id => byId[id])).sort((a, b) => b.t - a.t)[0];
     if (s) return location.hash = 'session-' + s.id;
-    if (id === '2') return mulaiPsi('mmpi2');
-    if (!SENDIRI.length && cfg.token && !localStorage['invictus-sendiri']) { const h = location.hash, d = $('#dlg'); tanya('Tes MMPI', '<p class="muted" id="muat" role="status">Memuat soal…</p>', ''); try { await muatMmpi(); } catch { /* no such file, or offline: paste instead */ } if (!d.open || !$('#muat') || location.hash !== h) return; d.close(); }
+    const e = id === '2' ? 2 : '', judul = e ? 'Tes MMPI-2' : 'Tes MMPI'; let salah = '';
+    if (!(e ? DUA : SENDIRI).length && cfg.token && !localStorage['invictus-sendiri' + e]) { const h = location.hash, d = $('#dlg'); tanya(judul, '<p class="muted" id="muat" role="status">Memuat soal…</p>', ''); try { await muatMmpi('', e); } catch (x) { salah = x.message || 'Tidak ada koneksi'; /* no such file, or offline: paste instead */ } if (!d.open || !$('#muat') || location.hash !== h) return; d.close(); }
+    if (e) return DUA.length ? mulaiPsi('mmpi2') : tanya(judul, `<p class="muted">${cfg.token ? 'Soal MMPI-2 belum bisa dimuat dari repositori pribadi Anda. Periksa koneksi, lalu coba lagi' + (salah ? `</p><p class="small muted">${esc(salah)}` : '') : 'Soal MMPI-2 tersimpan di repositori pribadi Anda. Hubungkan Sync di Settings pada perangkat ini, lalu buka lagi tes ini'}</p>`, '<a class="btn" href="#settings">Buka Settings</a>', 'Tutup');
     SENDIRI.length ? mulaiPsi('sendiri') : ACT.tempelpsi();
   },
   norma(d) { localStorage['invictus-jk'] = d.id; render(true); },
@@ -524,7 +525,7 @@ const ACT = {
   lupakan() { for (const q of SENDIRI) delete byId[q.id]; localStorage['invictus-sendiri'] = '[]'; localStorage.removeItem('invictus-acuan'); SENDIRI = []; $('#dlg').close(); render(true); },
   psigo({ id }) { $('#dlg').close(); mulaiPsi(id); },
   cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = buatSet(10, i => t || TOPIK_GEN[i % TOPIK_GEN.length]); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
-  ulang() { mulai({ title: 'Ulangi yang salah', ...(s.jenis ? { jenis: s.jenis } : {}) }, SH(stats().wrong.map(x => x.q)).slice(0, 20)); },
+  ulang() { mulai({ title: 'Ulangi yang salah' }, SH(stats().wrong.map(x => x.q)).slice(0, 20)); },
   ulangsesi() { const s = cur(); mulai({ title: 'Ulangi yang salah', ...(s.jenis ? { jenis: s.jenis } : {}) }, s.ids.filter((id, i) => soal(s, id) && s.ans[i] !== soal(s, id).k).map(id => soal(s, id))); },
   buatdari({ t }) { F.kind = 'quiz'; F.topics = [t]; simpanF(); location.hash = 'prompt'; },
   buang({ id }) { tanya('Hapus sesi ini?', '<p class="muted">Jawabannya ikut terhapus di semua perangkat</p>', `<button class="btn bahaya" data-act="hapus" data-id="${id}">Hapus sesi</button>`); },
