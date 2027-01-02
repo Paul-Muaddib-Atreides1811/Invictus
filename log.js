@@ -1,5 +1,6 @@
 // Update log, newest first: [version, date, changes]. Add one entry with every release.
 const RILIS = [
+  ['2.11', '2 Jan 2027', ['Your own statements: paste a file with Y or T answers to compare it with yours. Statements are matched by wording, and unclear matches are left out']],
   ['2.10', '2 Jan 2027', ['Your own statements: results now show whether repeated statements got the same answer, your Yes and No balance, and which ones you left empty']],
   ['2.9', '2 Jan 2027', ['Practice, Psikotes: paste numbered statements from your own PDF and answer them Yes or No. The text stays on your device']],
   ['2.8', '2 Jan 2027', ['Situational judgment test (SJT): 30 work situations, answers worth 1 to 5 points, practice or a 27-minute simulation', 'Personality inventory: 50 Yes or No statements in the style of the MMPI, from the public IPIP item pool', 'Two new lessons, SJT and MMPI, with their sources', 'Both tests are kept apart from your TPA pillars and accuracy']],

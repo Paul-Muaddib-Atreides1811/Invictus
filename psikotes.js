@@ -240,6 +240,29 @@ function pasanganUlang(teks) {
   return l;
 }
 
+// Answers from another file: "1. text ... Y" on one line, or the Y and T below their statements. A group whose counts differ is left out, so answers cannot slip to the next statement
+function bacaAcuan(teks) {
+  const l = []; let soal = [], jwb = []; const tutup = () => { if (soal.length === jwb.length) soal.forEach((t, i) => l.push([t, jwb[i]])); soal = []; jwb = []; };
+  for (const b of teks.split(/\r?\n|\f/).map(x => x.trim().replace(/\s+/g, ' '))) {
+    const m = b.match(/^\d{1,4}\s?[.)]\s*(.+?)(?:\s([YT]))?$/);
+    if (m) { if (jwb.length) tutup(); soal.push(m[1].slice(0, 600)); if (m[2]) { const t = soal.pop(); soal = []; l.push([t, m[2] === 'Y' ? 0 : 1]); } }
+    else if (/^[YT]$/.test(b) && soal.length) jwb.push(b === 'Y' ? 0 : 1);
+  }
+  tutup(); return l.slice(0, 2000);
+}
+// The other file numbers and words its statements differently, so they are matched by shared words, rare words counting more. Unclear matches are left out
+// shortcut: compares words, not meaning, so the page shows both texts
+function cocokkan(acuan, teks) {
+  const akar = x => x.replace(/^(me|pe|be|ter|di|ke|se)(ng|ny|m|n|r)?(?=.{4})/, '').replace(/(ku|nya|kan|an|i)$/, ''), kata = t => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) || []).map(akar)), W = teks.map(kata), df = {}, l = [];
+  for (const w of W) for (const x of w) df[x] = (df[x] || 0) + 1;
+  const nilai = w => [...w].reduce((a, x) => a + Math.log((teks.length + 1) / ((df[x] || 0) + 1)), 0), N = W.map(nilai);
+  for (const [t, a] of acuan) {
+    const A = kata(t), n = nilai(A), r = W.map((w, i) => [nilai([...A].filter(x => w.has(x))) / Math.sqrt(n * N[i]) || 0, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]), lain = r.find(x => r[0][0] - x[0] > .001 || teks[x[1]] !== teks[r[0][1]] && pasanganUlang([teks[x[1]], teks[r[0][1]]]).length === 0);
+    if (r.length && r[0][0] >= .5 && (!lain || r[0][0] - lain[0] >= .08 || pasanganUlang([teks[lain[1]], teks[r[0][1]]]).length) && !l.some(x => x[0] === r[0][1])) l.push([r[0][1], t, a]);
+  }
+  return l;
+}
+
 // IPIP 50-item Big-Five markers, public domain (ipip.ori.org), own Indonesian translation. [factor, key, text, original]: '+' = Ya points to the trait
 const FAKTOR = [['Ekstraversi', 'Mudah bergaul, banyak bicara, nyaman di keramaian'], ['Keramahan', 'Peduli dan peka terhadap perasaan orang lain'], ['Kesungguhan', 'Teratur, teliti, dan menuntaskan kewajiban'], ['Kestabilan emosi', 'Tenang dan tidak mudah cemas atau kesal'], ['Intelek dan imajinasi', 'Menyukai gagasan, kosakata, dan hal abstrak']];
 const PRIBADI = [
