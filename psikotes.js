@@ -229,6 +229,17 @@ function bacaPernyataan(teks) {
   return (runs.sort((a, b) => b.length - a.length)[0] || []).filter(x => x[1]).slice(0, 2000).map(([n, t]) => [n, t.slice(0, 600)]);
 }
 
+// Index pairs of statements asked twice, in the same or almost the same words. A sentence and its opposite are not a pair
+function pasanganUlang(teks) {
+  const BALIK = /^(tidak|tak|bukan|belum|jangan|jarang|tanpa|kurang|never|not)$/;
+  const w = teks.map(t => { const k = t.toLowerCase().match(/\p{L}+/gu) || []; return { s: new Set(k), b: k.filter(x => BALIK.test(x)).sort().join() }; }), l = [];
+  for (let i = 0; i < w.length; i++) for (let j = i + 1; j < w.length; j++) {
+    const a = w[i], b = w[j]; if (!a.s.size || a.b !== b.b || Math.min(a.s.size, b.s.size) < .7 * Math.max(a.s.size, b.s.size)) continue;
+    let n = 0; for (const x of a.s) if (b.s.has(x)) n++; if (n >= .7 * (a.s.size + b.s.size - n)) l.push([i, j]);
+  }
+  return l;
+}
+
 // IPIP 50-item Big-Five markers, public domain (ipip.ori.org), own Indonesian translation. [factor, key, text, original]: '+' = Ya points to the trait
 const FAKTOR = [['Ekstraversi', 'Mudah bergaul, banyak bicara, nyaman di keramaian'], ['Keramahan', 'Peduli dan peka terhadap perasaan orang lain'], ['Kesungguhan', 'Teratur, teliti, dan menuntaskan kewajiban'], ['Kestabilan emosi', 'Tenang dan tidak mudah cemas atau kesal'], ['Intelek dan imajinasi', 'Menyukai gagasan, kosakata, dan hal abstrak']];
 const PRIBADI = [
