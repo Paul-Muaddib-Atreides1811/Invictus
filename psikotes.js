@@ -1,5 +1,5 @@
 // Psychological tests, kept apart from the eight TPA topics. Sources and checks: docs/psikotes.md
-const PSIKOTES = { sjt: 'Situational judgment test', pribadi: 'Inventori kepribadian' };
+const PSIKOTES = { sjt: 'Situational judgment test', pribadi: 'Inventori kepribadian', sendiri: 'Pernyataan dari berkas sendiri' };
 const SJT_MENIT = 27; // 30 items at the pace of the SKD: 110 items in 100 minutes
 
 // Original practice items. Options run from 5 points down to 1; the app shuffles them. g = the guideline in SE Kepala BKN 14/2022 that decides the best answer
@@ -217,6 +217,17 @@ S('30', AR, 'Menghindari tindakan, ucapan, perbuatan yang menjurus pada radikali
   'Mempersilakan peserta lain menilai sendiri karena semua pendapat sama benarnya'],
   'Ucapan itu dijawab dengan tegas di depan peserta yang mendengarnya, dibahas, lalu ditindaklanjuti. Menunda membuat peserta lain pulang tanpa jawaban. Menganggap semua pendapat sama benarnya membenarkan kekerasan'),
 ];
+
+// Numbered statements from the user's own file, pasted in. "1. text", wrapped lines, page numbers and an instruction list before it are fine: the longest run of numbers wins
+function bacaPernyataan(teks) {
+  const runs = []; let r;
+  for (const b of teks.split(/\r?\n|\f/).map(x => x.trim().replace(/\s+/g, ' '))) {
+    const m = b.match(/^(\d{1,4})\s?[.)]\s*(.*)$/), n = m && +m[1], lalu = r?.at(-1)?.[0];
+    if (m && n === 1 || r && m && n > lalu && n <= lalu + 3) { if (n === 1) runs.push(r = []); r.push([n, m[2]]); }
+    else if (r && b && !/^\d+$/.test(b)) { const a = r.at(-1); a[1] = (a[1] + ' ' + b).trim(); }
+  }
+  return (runs.sort((a, b) => b.length - a.length)[0] || []).filter(x => x[1]).slice(0, 2000).map(([n, t]) => [n, t.slice(0, 600)]);
+}
 
 // IPIP 50-item Big-Five markers, public domain (ipip.ori.org), own Indonesian translation. [factor, key, text, original]: '+' = Ya points to the trait
 const FAKTOR = [['Ekstraversi', 'Mudah bergaul, banyak bicara, nyaman di keramaian'], ['Keramahan', 'Peduli dan peka terhadap perasaan orang lain'], ['Kesungguhan', 'Teratur, teliti, dan menuntaskan kewajiban'], ['Kestabilan emosi', 'Tenang dan tidak mudah cemas atau kesal'], ['Intelek dan imajinasi', 'Menyukai gagasan, kosakata, dan hal abstrak']];

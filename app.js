@@ -138,7 +138,10 @@ const segar = async () => { await layar; if (page() === 'session' && !cur()) $('
 const sahSoal = q => !!q && typeof q.id === 'string' && Object.hasOwn(NAMA, q.topic) && (q.topic !== 'sjt' || (Array.isArray(q.w) && q.w.length === q.o?.length && q.w.every(Number.isInteger))) && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length <= HURUF.length && q.o[q.k] !== undefined && (!q.t || (Array.isArray(q.t) && q.t.every(Array.isArray)));
 let cacat = 0; // questions left out of the bank
 // a question with a fault is not asked any more, but saved sessions that used it still open
-const pakaiBank = a => { const l = a.filter(sahSoal); byId = {}; for (const q of l) byId[q.id] = q; BANK = l.filter(q => !bentuk(q).length); cacat = a.length - BANK.length; };
+// statements from the user's own file: the text stays in this browser. Sessions hold only numbers and answers, so it is never synced or in a backup
+let SENDIRI = [];
+const muatSendiri = () => { let l = []; try { l = JSON.parse(localStorage['invictus-sendiri'] || '[]'); } catch {} let h = 0; for (const c of JSON.stringify(l)) h = (h * 31 + c.charCodeAt(0)) >>> 0; SENDIRI = l.map(([n, t]) => ({ id: `sendiri-${h.toString(36)}-${n}`, topic: 'sendiri', q: t, o: ['Ya', 'Tidak'], k: 0, n })); for (const q of SENDIRI) byId[q.id] = q; };
+const pakaiBank = a => { const l = a.filter(sahSoal); byId = {}; for (const q of l) byId[q.id] = q; muatSendiri(); BANK = l.filter(q => !bentuk(q).length); cacat = a.length - BANK.length; };
 const STATUS = { ok: 'jawaban terverifikasi', ai: 'jawaban belum terverifikasi', manual: 'sudah Anda periksa' }, sumber = q => esc(q.src) + (Object.hasOwn(STATUS, q.st) ? ', ' + STATUS[q.st] : '');
 async function connect() {
   const c = window.claude;
@@ -199,7 +202,7 @@ document.addEventListener('visibilitychange', () => { const s = cur(); if (!s ||
 // a mock test runs by the clock. fin: handed in by hand, so its last change is the moment it ended
 const lama = s => s.sec ? s.fin ? Math.min(s.sec, Math.round((s.u - s.t) / 1000)) : s.sec : Math.round(s.w || 0);
 
-// s.jenis: 'sjt' or 'pribadi', only on psychological tests. An SJT answer is worth 1 to 5 points, an empty one 0
+// s.jenis: 'sjt', 'pribadi' or 'sendiri', only on psychological tests. An SJT answer is worth 1 to 5 points, an empty one 0
 const poinSjt = (s, pilih = () => true) => s.ids.reduce((a, id, i) => { const q = soal(s, id); return q && pilih(q) ? [a[0] + (q.w[s.ans[i]] ?? 0), a[1] + 5] : a; }, [0, 0]);
 
 /* ---------- Memulai sesi ---------- */
@@ -215,6 +218,7 @@ function mulai(o, list) {
 }
 const acakOpsi = q => { const p = SH(q.o.map((_, i) => i)); return { ...q, o: p.map(i => q.o[i]), w: p.map(i => q.w[i]), k: p.indexOf(q.k) }; }; // the best answer must not keep its place
 function mulaiPsi(id) {
+  if (id === 'sendiri') return mulai({ jenis: id, mode: 'simulasi', title: 'Pernyataan dari berkas sendiri' }, SENDIRI);
   if (id === 'pribadi') return mulai({ jenis: 'pribadi', mode: 'simulasi', title: 'Inventori kepribadian' }, PRIBADI.map(x => ({ ...x, topic: 'pribadi', o: ['Ya', 'Tidak'] })));
   const kapan = {}; for (const s of sess.values()) if (s.jenis === 'sjt') for (const i of s.ids) kapan[i] = Math.max(kapan[i] || 0, s.t); // the longest unseen first
   const l = SH(SJT).sort((a, b) => (kapan[a.id] || 0) - (kapan[b.id] || 0)).slice(0, id === 'sjt' ? 10 : SJT.length).map(q => acakOpsi({ ...q, topic: 'sjt' }));
@@ -289,7 +293,7 @@ function pilar(t, m, n) {
 }
 const radio = (name, list, v) => `<div class="chips">${list.map(([k, t]) => `<label><input type="radio" name="${name}" id="${name}-${k || 'all'}" value="${k}"${v === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const hari = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
-const barisSesi = s => { const r = nilai(s), p = s.jenis === 'sjt' && poinSjt(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${s.mode === 'simulasi' && !/simulasi/i.test(s.title) ? 'Simulasi. ' : ''}${tgl(s.t)}</span></span>${!s.done ? '' : s.jenis === 'pribadi' ? '<span class="score">Selesai</span>' : `<span class="score">${p ? p.join('/') : `${r.b}/${r.n}`}${r.n ? `<small class="muted">${p ? 'poin' : persen(r.b, r.n)}</small>` : ''}</span>`}${ic('right')}</a>`; };
+const barisSesi = s => { const r = nilai(s), p = s.jenis === 'sjt' && poinSjt(s); return `<a href="#session-${s.id}"><span class="g"><b>${esc(s.title)}</b><span class="small muted">${s.done ? '' : `Belum selesai, ${s.ans.filter(a => a >= 0).length} dijawab. `}${s.mode === 'simulasi' && !/simulasi/i.test(s.title) ? 'Simulasi. ' : ''}${tgl(s.t)}</span></span>${!s.done ? '' : ['pribadi', 'sendiri'].includes(s.jenis) ? '<span class="score">Selesai</span>' : `<span class="score">${p ? p.join('/') : `${r.b}/${r.n}`}${r.n ? `<small class="muted">${p ? 'poin' : persen(r.b, r.n)}</small>` : ''}</span>`}${ic('right')}</a>`; };
 let grew = false;
 const V = {
   home() {
@@ -332,7 +336,7 @@ ${baru ? '' : `<div class="acts"><section class="stack"><div class="row between"
 <section class="stack" data-bag="simulasi"><header class="stack"><h2>Simulasi</h2><p class="muted small">Berwaktu, pembahasan muncul di akhir. Komposisi topik mengikuti materi yang ada</p></header>
 <div class="list two">${SIM.map(x => `<button data-act="sim" data-id="${x.id}"><span class="g"><b>${x.nama}</b><span class="small muted">${x.n} soal, ${x.min} menit${x.s ? `, benar +${x.b}, salah −${-x.s}` : ', tanpa pengurangan nilai'}</span></span>${ic('right')}</button>`).join('')}</div></section>
 <section class="stack" data-bag="psikotes"><header class="stack"><h2>Psikotes</h2><p class="muted small">Terpisah dari TPA: tidak mengisi pilar dan tidak memengaruhi topik terlemah</p></header>
-<div class="list two">${[['sjt', 'Latihan SJT', `10 dari ${SJT.length} situasi, pembahasan setelah tiap jawaban`], ['sjtsim', 'Simulasi SJT', `${SJT.length} situasi, ${SJT_MENIT} menit, nilai 1 sampai 5 tiap jawaban`], ['pribadi', 'Inventori kepribadian', `${PRIBADI.length} pernyataan Ya atau Tidak, mengenal format tes seperti MMPI`]].map(([id, a, b]) => `<button data-act="psi" data-id="${id}"><span class="g"><b>${a}</b><span class="small muted">${b}</span></span>${ic('right')}</button>`).join('')}<a href="#lessons-sjt"><span class="g"><b>Materi SJT</b><span class="small muted">${MATERI_PSI.sjt.ringkas}</span></span>${ic('right')}</a><a href="#lessons-mmpi"><span class="g"><b>Materi MMPI</b><span class="small muted">${MATERI_PSI.mmpi.ringkas}</span></span>${ic('right')}</a></div></section></div>`;
+<div class="list two">${[['sjt', 'Latihan SJT', `10 dari ${SJT.length} situasi, pembahasan setelah tiap jawaban`], ['sjtsim', 'Simulasi SJT', `${SJT.length} situasi, ${SJT_MENIT} menit, nilai 1 sampai 5 tiap jawaban`], ['pribadi', 'Inventori kepribadian', `${PRIBADI.length} pernyataan Ya atau Tidak, mengenal format tes seperti MMPI`], ['sendiri', 'Pernyataan dari berkas sendiri', SENDIRI.length ? `${SENDIRI.length} pernyataan, hanya tersimpan di perangkat ini` : 'Tempel daftar pernyataan dari PDF milik Anda, lalu jawab Ya atau Tidak']].map(([id, a, b]) => `<button data-act="psi" data-id="${id}"><span class="g"><b>${a}</b><span class="small muted">${b}</span></span>${ic('right')}</button>`).join('')}<a href="#lessons-sjt"><span class="g"><b>Materi SJT</b><span class="small muted">${MATERI_PSI.sjt.ringkas}</span></span>${ic('right')}</a><a href="#lessons-mmpi"><span class="g"><b>Materi MMPI</b><span class="small muted">${MATERI_PSI.mmpi.ringkas}</span></span>${ic('right')}</a></div></section></div>`;
   },
   prompt() {
     return `<div class="page"><header><h1>Prompt</h1><p class="muted">Mengubah hasil Anda menjadi prompt rinci untuk kuis atau simulasi berikutnya. Tempel ke AI mana pun, lalu bawa balasannya kembali ke sini</p></header>
@@ -379,7 +383,7 @@ const hilang = 'Soal ini tidak ada di perangkat ini. Hubungkan sinkronisasi untu
 
 const tandaan = s => Array.isArray(s.tandai) ? s.tandai : []; // questions marked to look at again, by index
 function kuis(s) {
-  const q = soal(s, s.ids[s.i]), a = s.ans[s.i], sim = s.mode === 'simulasi', sjt = q?.topic === 'sjt', pribadi = q?.topic === 'pribadi', show = !sim && (a >= 0 || !q), n = s.ids.length, akhir = s.i === n - 1;
+  const q = soal(s, s.ids[s.i]), a = s.ans[s.i], sim = s.mode === 'simulasi', sjt = q?.topic === 'sjt', pribadi = ['pribadi', 'sendiri'].includes(q?.topic), show = !sim && (a >= 0 || !q), n = s.ids.length, akhir = s.i === n - 1;
   const terisi = s.ans.filter(x => x >= 0).length, td = tandaan(s), ada = td.includes(s.i);
   return `<div class="qhead"><div class="row"><a class="ghost icon" href="#home" aria-label="Tutup ke Home, jawaban tetap tersimpan">${ic('x')}</a><h1>${pribadi ? 'Pernyataan' : 'Soal'} ${s.i + 1} dari ${n}<span class="muted">${sim ? `<br>${terisi} dijawab${td.length ? `, ${td.length} ditandai` : ''}` : q ? ', ' + (sjt ? 'SJT' : NAMA[q.topic].toLowerCase()) : ''}</span></h1>${s.sec ? `<span class="time${sisaDetik(s) < 300 ? ' low' : ''}" id="time" role="timer" aria-label="Sisa waktu">${mmss(sisaDetik(s))}</span>` : ''}${sim ? `<button class="ghost daftar" data-act="daftar">${ic('grid')}Daftar<span class="vh"> soal</span></button>` : ''}</div>
 <div class="prog"><i style="transform:scaleX(${(sim ? terisi : s.i + (show ? 1 : 0)) / n})"></i></div></div>
@@ -411,8 +415,15 @@ function hasilPribadi(s) { // counts only: there are no Indonesian norms for the
 <section class="stack"><h2>Cara Anda menjawab</h2><ul class="titik"><li>${psg.length ? `${cocok} dari ${psg.length} pasang pernyataan yang isinya berkaitan dijawab searah` : 'Belum cukup jawaban untuk memeriksa konsistensi'}</li><li>${l.length ? `${persen(ya, l.length)} jawaban Anda adalah Ya` : 'Belum ada jawaban'}</li></ul><p class="muted">MMPI juga memeriksa konsistensi dan kecenderungan menjawab Ya atau Tidak terus-menerus, dengan skala dan norma yang jauh lebih lengkap</p></section>
 <div class="row"><a class="btn" href="#lessons-mmpi">Pelajari MMPI</a><button class="ghost" data-act="psi" data-id="pribadi">Isi lagi</button></div>${hapusSesi(s)}</div>`;
 }
+function hasilSendiri(s) { // answers only: the file brings no scoring key
+  const no = id => +id.split('-').at(-1), ya = s.ans.filter(a => a === 0).length, tidak = s.ans.filter(a => a === 1).length;
+  return `<div class="page narrow"><header>${back('history', 'History')}<h1>${esc(s.title)}</h1><p class="muted">${tgl(s.t)}</p></header>
+<section class="res"><p class="big">${ya + tidak}<span class="muted"> / ${s.ids.length}</span></p><dl>${[['Ya', ya], ['Tidak', tidak], ['Kosong', s.ids.length - ya - tidak]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
+<p class="muted">Ini catatan jawaban Anda, tanpa skor dan tanpa penafsiran. Skor tes klinis memerlukan kunci, norma, dan psikolog</p>
+<section class="stack"><h2>Jawaban Anda</h2><ol class="jawab">${s.ids.map((id, i) => `<li value="${no(id)}"><b>${['Ya', 'Tidak'][s.ans[i]] || 'Kosong'}</b> ${soal(s, id) ? esc(soal(s, id).q) : '<span class="muted">Teksnya tidak ada di perangkat ini</span>'}</li>`).join('')}</ol></section>${hapusSesi(s)}</div>`;
+}
 function hasil(s) {
-  if (s.jenis === 'sjt') return hasilSjt(s); if (s.jenis === 'pribadi') return hasilPribadi(s);
+  if (s.jenis === 'sjt') return hasilSjt(s); if (s.jenis === 'pribadi') return hasilPribadi(s); if (s.jenis === 'sendiri') return hasilSendiri(s);
   const r = nilai(s), per = {}; s.ids.forEach((id, i) => { const q = soal(s, id); if (!q) return; const p = per[q.topic] ||= [0, 0]; p[1]++; if (s.ans[i] === q.k) p[0]++; });
   const bobot = s.rule && s.rule.s, salah = r.x + r.e, dijawab = r.b + r.x, dtk = lama(s), td = tandaan(s), dulu = stats(s.t).m, topik = Object.entries(per).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
   const lemah = topik.find(([, [b, n]]) => n > 1 && b / n < .7), nama = lemah && TOPIK[lemah[0]].toLowerCase(), fakta = [['Akurasi', dijawab ? persen(r.b, dijawab) : 'Belum ada'], ['Benar', r.b], ['Salah', r.x], ['Kosong', r.e], ...(bobot ? [['Nilai', `${String(r.poin).replace('-', '−')} dari ${r.n * s.rule.b}`]] : []), ...(dtk ? [['Waktu', mmss(dtk)], ...(dijawab ? [['Per soal', `${Math.round(dtk / dijawab)} detik`]] : [])] : [])];
@@ -465,9 +476,17 @@ let dijawab = 0; // a double Enter must not skip the explanation
 const ACT = {
   psi({ id }) {
     if (id === 'sjt') return mulaiPsi(id);
+    if (id === 'sendiri') return SENDIRI.length ? tanya('Pernyataan dari berkas sendiri', `<p class="muted">${SENDIRI.length} pernyataan, nomor ${SENDIRI[0].n} sampai ${SENDIRI.at(-1).n}. Anda dapat berhenti dan melanjutkannya kapan saja</p><p class="muted">Jika sinkronisasi menyala, nomor dan jawaban Anda ikut tersimpan di repositori pribadi. Teks pernyataannya tidak</p>`, '<button class="btn" data-act="psigo" data-id="sendiri">Mulai</button><button class="ghost" data-act="tempelpsi">Ganti</button><button class="ghost bahaya" data-act="lupakan">Hapus</button>') : ACT.tempelpsi();
     id === 'sjtsim' ? tanya('Simulasi SJT', `<p class="muted">${SJT.length} situasi dalam ${SJT_MENIT} menit. Waktu terus berjalan walaupun aplikasi ditutup</p>`, '<button class="btn" data-act="psigo" data-id="sjtsim">Mulai simulasi</button>')
       : tanya('Inventori kepribadian', '<p class="muted">Ini bukan MMPI dan bukan alat diagnosis. Jawab sesuai keadaan Anda sekarang. Tidak ada jawaban benar atau salah, dan tidak ada batas waktu</p><p class="muted">Jika sinkronisasi menyala, jawabannya ikut tersimpan di repositori pribadi Anda</p>', '<button class="btn" data-act="psigo" data-id="pribadi">Mulai</button>');
   },
+  tempelpsi() { tanya('Tempel pernyataan', '<p class="muted">Buka PDF Anda, pilih semua teks, salin, lalu tempel di sini. Teksnya hanya disimpan di perangkat ini</p><label class="vh" for="tempelan">Daftar pernyataan bernomor</label><textarea id="tempelan" placeholder="1. Pernyataan pertama"></textarea><p class="err" id="terr" role="alert"></p>', '<button class="btn" data-act="simpanpsi">Simpan</button>'); },
+  simpanpsi() {
+    const l = bacaPernyataan($('#tempelan').value); if (l.length < 2) return $('#terr').textContent = 'Tidak ada daftar bernomor di teks ini. Setiap pernyataan perlu diawali nomor, misalnya 1.';
+    try { localStorage['invictus-sendiri'] = JSON.stringify(l); } catch { return $('#terr').textContent = 'Penyimpanan perangkat ini penuh'; }
+    muatSendiri(); $('#dlg').close(); render(true); ACT.psi({ id: 'sendiri' });
+  },
+  lupakan() { for (const q of SENDIRI) delete byId[q.id]; localStorage.removeItem('invictus-sendiri'); SENDIRI = []; $('#dlg').close(); render(true); },
   psigo({ id }) { $('#dlg').close(); mulaiPsi(id); },
   cepat({ t }) { let l = ambil(t, 10, stats().seen); if (!l.length) l = buatSet(10, i => t || TOPIK_GEN[i % TOPIK_GEN.length]); mulai({ title: t ? TOPIK[t] : 'Latihan campuran' }, l); },
   ulang() { mulai({ title: 'Ulangi yang salah' }, SH(stats().wrong.map(x => x.q)).slice(0, 20)); },
@@ -515,7 +534,7 @@ const ACT = {
     const s = cur(); if (!s || s.done) return; i = +i; const sim = s.mode === 'simulasi';
     if (!sim && s.ans[s.i] >= 0) return;
     s.ans[s.i] = sim && s.ans[s.i] === i ? -1 : i; catat(s); save(s); render(true);
-    if (s.jenis === 'pribadi' && s.ans[s.i] >= 0 && s.i < s.ids.length - 1) return pindah(s, s.i + 1); // fast, as on paper. Sebelumnya goes back
+    if (['pribadi', 'sendiri'].includes(s.jenis) && s.ans[s.i] >= 0 && s.i < s.ids.length - 1) return pindah(s, s.i + 1); // fast, as on paper. Sebelumnya goes back
     if (sim) document.querySelector(`.opt[data-i="${i}"]`)?.focus({ preventScroll: true });
     else { umumkan(`${$('.fb b')?.textContent}. ${$('#bahas')?.textContent}`); dijawab = Date.now(); $('.fb')?.scrollIntoView({ block: 'nearest' }); $('.fb')?.focus({ preventScroll: true }); }
   },
@@ -625,6 +644,7 @@ async function pasang() { // the install button exists only in the Claude app fo
 }
 async function start(d) {
   if (d?.F) Object.assign(F, d.F); tema();
+  muatSendiri(); // also without a question bank
   const b = read('invictus-bank', null); // the public site ships no bank: it comes from the private repository
   if (web) { await bukaGudang(); if (Array.isArray(b?.q)) { bankSha = b.sha; pakaiBank(b.q); } }
   else try { pakaiBank(await (await fetch('bank.json')).json()); } catch { /* automatic questions and prompts still work */ }
