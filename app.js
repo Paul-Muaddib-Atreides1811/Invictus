@@ -129,7 +129,7 @@ async function cloud() {
     keep(); cfg.last = Date.now(); write('invictus-cloud', cfg); syncState = 'ok'; syncErr = out.pesan || ''; gagal = 0;
     if (out.soal) { bankSha = out.bank; write('invictus-bank', { sha: bankSha, q: out.soal }); pakaiBank(out.soal); }
     if (ch || out.soal) segar();
-    if (out.mmpi) muatMmpi().catch(() => {}); // tried again at the next sync
+    if (out.mmpi) muatMmpi(out.mmpi).catch(() => {}); // tried again at the next sync
   } catch (e) { syncState = 'err'; syncErr = e.message || 'Sync did not work'; if (c === cfg && e.ulangi) nanti(Math.min(6e5, 15000 * 2 ** gagal++)); }
   finally { busy = false; showSync(); if (c !== cfg) nanti(0); } // connected again meanwhile: start over with the new settings
   if (syncState === 'ok' && (dirty.size || gone.size)) nanti(20000);
@@ -141,12 +141,17 @@ let cacat = 0; // questions left out of the bank
 // a question with a fault is not asked any more, but saved sessions that used it still open
 // statements from the user's own file: pasted, or read from the private repository. Sessions hold only numbers and answers, and the app never uploads the text
 let SENDIRI = [];
-const muatSendiri = () => { let l = []; try { l = JSON.parse(localStorage['invictus-sendiri'] || '[]'); } catch {} let h = 0; for (const c of JSON.stringify(l)) h = (h * 31 + c.charCodeAt(0)) >>> 0; SENDIRI = l.map(([n, t]) => ({ id: `sendiri-${h.toString(36)}-${n}`, topic: 'sendiri', q: t, o: ['Ya', 'Tidak'], k: 0, n })); for (const q of SENDIRI) byId[q.id] = q; };
-// a list already here, or deleted here ('[]'), is never replaced
-async function muatMmpi() {
-  if (localStorage['invictus-sendiri'] || !cfg.token) return;
-  const a = await isi(cfg, MMPI_FILE); if (localStorage['invictus-sendiri'] || !Array.isArray(a) || a.length < 2 || !a.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string')) return;
-  localStorage['invictus-sendiri'] = JSON.stringify(a); muatSendiri(); segar();
+const bacaSendiri = () => { try { const a = JSON.parse(localStorage['invictus-sendiri'] || '[]'); return Array.isArray(a) ? { l: a } : a; } catch { return { l: [] }; } };
+const sidik = l => { let h = 0; for (const c of JSON.stringify(l)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const muatSendiri = () => { const a = bacaSendiri(), h = a.h || sidik(a.l); SENDIRI = a.l.map(([n, t]) => ({ id: `sendiri-${h}-${n}`, topic: 'sendiri', q: t, o: ['Ya', 'Tidak'], k: 0, n })); for (const q of SENDIRI) byId[q.id] = q; };
+// The file holds [[number, text], …], or {h, l} after a correction: h is the fingerprint of the first version, so the ids and the answers stay.
+// It fills an empty device and corrects its own earlier version. Another list, or one deleted here ('[]'), is never replaced
+let dilihat = '';
+async function muatMmpi(versi) {
+  const ada = localStorage['invictus-sendiri'], kini = bacaSendiri(); if (!cfg.token || ada && (!kini.l.length || !versi || versi === kini.v || versi === dilihat)) return;
+  const x = await isi(cfg, MMPI_FILE), a = Array.isArray(x) ? { l: x } : x; if (localStorage['invictus-sendiri'] !== ada || !Array.isArray(a?.l) || a.l.length < 2 || !a.l.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string')) return;
+  const h = typeof a.h === 'string' && /^\w+$/.test(a.h) ? a.h : sidik(a.l); dilihat = versi; if (ada && (kini.h || sidik(kini.l)) !== h) return;
+  localStorage['invictus-sendiri'] = JSON.stringify({ h, l: a.l, v: versi }); muatSendiri(); segar();
 }
 const pakaiBank = a => { const l = a.filter(sahSoal); byId = {}; for (const q of l) byId[q.id] = q; muatSendiri(); BANK = l.filter(q => !bentuk(q).length); cacat = a.length - BANK.length; };
 const STATUS = { ok: 'jawaban terverifikasi', ai: 'jawaban belum terverifikasi', manual: 'sudah Anda periksa' }, sumber = q => esc(q.src) + (Object.hasOwn(STATUS, q.st) ? ', ' + STATUS[q.st] : '');
